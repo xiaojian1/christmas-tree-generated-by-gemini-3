@@ -1,0 +1,2958 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Luxury Tree — Atelier Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&amp;family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&amp;family=Noto+Serif+SC:wght@300;400;500&amp;display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold-bright: #fff1c2;
+            --gold-mid: #e5be67;
+            --gold-deep: #9f792c;
+            --bg-obsidian: #030605;
+            --glass-bg: rgba(8, 14, 11, 0.52);
+            --glass-border: rgba(229, 190, 103, 0.28);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 42%, #0a1711 0%, #040806 55%, #010202 100%);
+            font-family: 'Cormorant Garamond', 'Noto Serif SC', Georgia, serif;
+            color: var(--gold-bright);
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        /* Cinematic Subtle Vignette Overlay */
+        #vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background: radial-gradient(
+                ellipse at center,
+                rgba(0, 0, 0, 0) 52%,
+                rgba(2, 5, 4, 0.42) 82%,
+                rgba(0, 0, 0, 0.78) 100%
+            );
+        }
+
+        /* Loading Screen */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #0a140f 0%, #020303 100%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .loader-ring {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 1px solid rgba(229, 190, 103, 0.18);
+            border-top: 1px solid #f7dc94;
+            box-shadow: 0 0 24px rgba(229, 190, 103, 0.25);
+            animation: spin 1.2s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite;
+        }
+
+        .loader-text {
+            margin-top: 22px;
+            font-family: 'Cinzel', serif;
+            color: var(--gold-mid);
+            font-size: 12px;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            opacity: 0.85;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* UI Layer */
+        #ui-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 34px 28px 26px;
+        }
+
+        /* Title Header */
+        .header {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .subtitle-eyebrow {
+            font-family: 'Cinzel', serif;
+            font-size: 10px;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            color: rgba(229, 190, 103, 0.65);
+        }
+
+        h1 {
+            margin: 0;
+            font-family: 'Cinzel', 'Times New Roman', serif;
+            font-weight: 500;
+            font-size: clamp(32px, 5vw, 56px);
+            letter-spacing: 8px;
+            line-height: 1.1;
+            background: linear-gradient(180deg, #fffdf4 0%, #f5d687 48%, #b98934 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 28px rgba(245, 214, 135, 0.35));
+            transition: opacity 0.5s ease;
+        }
+
+        /* Controls Bar (hidable with H) */
+        .controls-chrome {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+
+        .controls-chrome.ui-hidden {
+            opacity: 0;
+            transform: translateY(12px);
+            pointer-events: none !important;
+        }
+
+        .controls-chrome.ui-hidden * {
+            pointer-events: none !important;
+        }
+
+        /* State Switcher & Action Dock */
+        .dock {
+            pointer-events: auto;
+            display: flex;
+            flex-wrap: nowrap;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 241, 194, 0.12);
+            max-width: calc(100vw - 28px);
+        }
+
+        .dock-divider {
+            width: 1px;
+            height: 18px;
+            background: rgba(229, 190, 103, 0.22);
+            margin: 0 2px;
+            flex-shrink: 0;
+        }
+
+        .pill-btn {
+            appearance: none;
+            background: transparent;
+            border: 1px solid transparent;
+            color: rgba(245, 224, 168, 0.78);
+            font-family: 'Cinzel', 'Noto Serif SC', serif;
+            font-size: 11px;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            padding: 7px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pill-btn:hover {
+            color: #fff8e2;
+            border-color: rgba(229, 190, 103, 0.45);
+            background: rgba(229, 190, 103, 0.12);
+        }
+
+        .pill-btn.active {
+            color: #120d04;
+            background: linear-gradient(135deg, #f9e3a2 0%, #d4a445 100%);
+            border-color: rgba(255, 244, 210, 0.8);
+            box-shadow: 0 0 18px rgba(229, 190, 103, 0.45);
+            font-weight: 600;
+        }
+
+        .pill-btn.accent-outline {
+            border-color: rgba(229, 190, 103, 0.35);
+            color: var(--gold-bright);
+        }
+
+        .pill-btn.accent-outline:hover {
+            background: rgba(229, 190, 103, 0.2);
+            box-shadow: 0 0 16px rgba(229, 190, 103, 0.25);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        /* Gesture Status & Legend */
+        .meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 18px;
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            color: rgba(229, 190, 103, 0.68);
+        }
+
+        .gesture-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(10, 18, 14, 0.55);
+            border: 1px solid rgba(229, 190, 103, 0.2);
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #6c7a72;
+            box-shadow: 0 0 8px rgba(108, 122, 114, 0.4);
+            transition: all 0.35s ease;
+        }
+
+        .status-dot.ready {
+            background: #e5be67;
+            box-shadow: 0 0 10px rgba(229, 190, 103, 0.75);
+        }
+
+        .status-dot.active {
+            background: #47e08d;
+            box-shadow: 0 0 12px rgba(71, 224, 141, 0.85);
+        }
+
+        .legend-items {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            opacity: 0.78;
+        }
+
+        .legend-items span {
+            white-space: nowrap;
+        }
+
+        .legend-items strong {
+            color: var(--gold-bright);
+            font-weight: 500;
+        }
+
+        /* Focus Photo Caption (sits cleanly above dock, zero overlap) */
+        #focus-caption {
+            pointer-events: none;
+            font-family: 'Cinzel', 'Noto Serif SC', serif;
+            font-size: 12px;
+            letter-spacing: 3px;
+            color: rgba(255, 242, 200, 0.92);
+            text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+            padding: 4px 14px;
+            border-radius: 999px;
+            background: rgba(6, 12, 9, 0.48);
+            border: 1px solid rgba(229, 190, 103, 0.24);
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        #focus-caption.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Toast Notification */
+        #toast {
+            position: fixed;
+            top: 118px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-8px);
+            z-index: 30;
+            pointer-events: none;
+            padding: 9px 18px;
+            border-radius: 999px;
+            background: rgba(12, 22, 16, 0.88);
+            border: 1px solid rgba(229, 190, 103, 0.45);
+            color: var(--gold-bright);
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            backdrop-filter: blur(10px);
+            opacity: 0;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Optional Webcam Preview (toggled via button or V) */
+        #webcam-wrapper {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 168px;
+            height: 126px;
+            z-index: 15;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(229, 190, 103, 0.32);
+            background: rgba(5, 10, 8, 0.82);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+            opacity: 0;
+            transform: scale(0.92);
+            pointer-events: none;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        #webcam-wrapper.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        #webcam-wrapper.ui-hidden {
+            opacity: 0 !important;
+            transform: scale(0.92) !important;
+            pointer-events: none !important;
+        }
+
+        #webcam-preview {
+            width: 100%;
+            height: 100%;
+            display: block;
+            transform: scaleX(-1);
+        }
+
+        .webcam-badge {
+            position: absolute;
+            bottom: 6px;
+            left: 8px;
+            right: 8px;
+            font-family: 'Cinzel', 'Noto Serif SC', serif;
+            font-size: 9px;
+            letter-spacing: 1.5px;
+            color: var(--gold-bright);
+            text-shadow: 0 1px 4px #000;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        @media (max-width: 820px) {
+            #ui-layer { padding: 20px 12px 16px; }
+            .dock { flex-wrap: wrap; border-radius: 20px; padding: 8px 10px; gap: 6px; }
+            .pill-btn { font-size: 10px; padding: 6px 10px; letter-spacing: 1px; }
+            .legend-items { display: none; }
+            #webcam-wrapper { width: 124px; height: 93px; bottom: 14px; right: 14px; }
+        }
+    </style>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+                "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    
+
+    <div id="canvas-container"></div>
+    <div id="vignette"></div>
+    <div id="toast" class="">已添加 1 张照片 · 可点击「导出 Base64 版」永久内嵌</div>
+
+    <div id="ui-layer">
+        <header class="header">
+            <div class="subtitle-eyebrow">小伙子制作</div>
+            <h1>亲爱的宝宝</h1>
+        </header>
+
+        <div class="controls-chrome" id="controls-chrome">
+            <div id="focus-caption" class="visible">1</div>
+            <div class="dock">
+                <button class="pill-btn" data-mode="TREE" title="握拳 · 合拢态 (1)">合拢 · Tree</button>
+                <button class="pill-btn" data-mode="SCATTER" title="张开五指 · 散开态 (2)">散开 · Scatter</button>
+                <button class="pill-btn active" data-mode="FOCUS" title="指尖捏合 · 照片放大态 (3)">凝视 · Focus</button>
+
+                <span class="dock-divider"></span>
+
+                <label class="pill-btn accent-outline" title="上传本地照片加入照片云">
+                    + 上传照片
+                    <input type="file" id="file-input" multiple="" accept="image/*">
+                </label>
+                <button class="pill-btn" id="btn-export" title="将已上传的照片自动转为 Base64 内嵌并导出单文件 HTML">导出 Base64 版</button>
+                <button class="pill-btn" id="btn-cam" title="切换手势摄像头与预览 (V)">手势预览</button>
+            </div>
+
+            <div class="meta-row">
+                <div class="gesture-status">
+                    <span class="status-dot" id="status-dot"></span>
+                    <span id="status-label">当前浏览器不支持摄像头 · 请用 Chrome/Safari 打开或鼠标操作</span>
+                </div>
+                <div class="legend-items">
+                    <span><strong>✊ 握拳</strong> 合拢</span>
+                    <span><strong>🖐 张开</strong> 散开 / 移动旋转</span>
+                    <span><strong>👌 捏合</strong> 放大照片</span>
+                    <span><strong>H</strong> 隐藏界面</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="webcam-wrapper" class="">
+        <canvas id="webcam-preview" width="240" height="180"></canvas>
+        <div class="webcam-badge">
+            <span id="webcam-gesture-name">HAND</span>
+            <span id="webcam-mode-name">FOCUS</span>
+        </div>
+    </div>
+    <!-- Keep video element rendered (not display:none) so Chrome/WebView always decodes frames -->
+    <video id="webcam" autoplay="" playsinline="" muted="" style="position:fixed;left:-9999px;top:-9999px;width:320px;height:240px;opacity:0.01;pointer-events:none;"></video>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+        import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+        import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+
+        // =========================================================================
+        // PRESET_PHOTOS — Base64 照片预设区
+        // 你可以直接在这里填入 { title: "照片标题", src: "data:image/jpeg;base64,..." }
+        // 或者在页面点击「上传照片」后点击「导出 Base64 版」，自动生成内嵌好照片的独立 HTML！
+        // =========================================================================
+        /* PRESET_PHOTOS_START */
+        const PRESET_PHOTOS = [{"title":"1","src":"data:image/jpeg;base64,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"}];
+        /* PRESET_PHOTOS_END */
+
+        // --- CONFIGURATION ---
+        const CONFIG = {
+            colors: {
+                bg: 0x030605,
+                champagneGold: 0xf4cf78,
+                warmGold: 0xffdf8e,
+                matteGreen: 0x0e331c,
+                deepPine: 0x082112,
+                rubyRed: 0xa60d19,
+                crimsonGlow: 0x450308
+            },
+            tree: {
+                height: 20.6,
+                baseRadius: 7.9,
+                tiers: 7,
+                foliageCount: 1450,     // 哑光松绿主体块（构筑饱满底层与浓密松冠）
+                emeraldGiftCount: 220,  // 正式深绿丝绒礼盒 + 3D金色立体蝴蝶结飘带
+                crimsonGiftCount: 130,  // 正式圣诞红礼盒 + 3D金色立体蝴蝶结飘带
+                goldGiftCount: 150,     // 正式金属金礼盒 + 3D红丝绒蝴蝶结飘带
+                goldSphereCount: 340,   // 镜面香槟金圣诞球 + 金属挂扣帽
+                redSphereCount: 240,    // 釉面圣诞红球 + 金属金挂扣帽
+                candyCaneCount: 105,    // 经典红白金纹糖果棍
+                sashRibbonCount: 165,   // 缠绕树身的立体金色飘带丝绸段
+                garlandLights: 380,     // 螺旋缠绕暖金灯带粒子
+                stardustCount: 1850,    // 电影感流光星尘粒子
+                nebulaMistCount: 145    // 柔焦流动星云云雾层
+            },
+            camera: {
+                fovTree: 38,
+                fovScatter: 40,
+                fovFocus: 40,
+                treeZ: 56,
+                scatterZ: 50,
+                focusZ: 48,
+                minZ: 18,
+                maxZ: 78
+            }
+        };
+
+        const STATE = {
+            mode: 'TREE',               // 'TREE' | 'SCATTER' | 'FOCUS'
+            focusTarget: null,
+            lastFocusIdx: -1,
+            hand: {
+                detected: false,
+                x: 0,
+                y: 0,
+                smoothX: 0,
+                smoothY: 0,
+                gesture: 'NONE'
+            },
+            pointer: {
+                dragging: false,
+                lastX: 0,
+                lastY: 0,
+                velX: 0,
+                velY: 0,
+                downX: 0,
+                downY: 0,
+                ndcX: 0,
+                ndcY: 0
+            },
+            rotation: {
+                x: 0.04,
+                y: 0,
+                targetX: 0.04,
+                targetY: 0,
+                burstSpinVel: 0         // Rotational vortex impulse during TREE <-> SCATTER burst
+            },
+            burstFlash: 0,              // Brief warm cinematic radiance pulse on burst
+            cameraZ: CONFIG.camera.treeZ,
+            userZoomOffset: 0,
+            currentFov: CONFIG.camera.fovTree,
+            showWebcam: false,
+            hasUploadedCustom: false
+        };
+
+        // Track uploaded base64 data for one-click HTML export
+        const EMBEDDED_PHOTO_DATA = [...PRESET_PHOTOS];
+
+        // --- GLOBALS ---
+        let scene, camera, renderer, composer, bloomPass;
+        let mainGroup, ornamentGroup, photoGroup;
+        let starGroup, floorHalo, innerTreeLight;
+        let clock = new THREE.Clock();
+
+        const instancedSystems = [];    // High-performance InstancedMesh particle batches
+        const photoItems = [];          // Individual photo frame cards
+        let garlandSystem = null;       // Shader-based spiral fairy lights
+        let stardustSystem = null;      // Shader-based golden bokeh stardust
+        let nebulaMistSystem = null;    // Soft volumetric floating nebula clouds
+        let scatterAmbiance = null;     // Haute-couture Scatter-only ambient sculpture (astrolabe rings, couture stars, gold filigree flakes)
+
+        let caneTexture, giftRibbonTexture;
+        let handLandmarker = null;
+        let videoEl, webcamCanvas, webcamCtx;
+        let cameraRunning = false;
+
+        // Reusable math temporaries (zero per-frame GC churn)
+        const _dummy = new THREE.Object3D();
+        const _vecA = new THREE.Vector3();
+        const _vecB = new THREE.Vector3();
+        const _matInv = new THREE.Matrix4();
+        const _quatParent = new THREE.Quaternion();
+        const _quatTarget = new THREE.Quaternion();
+        const _raycaster = new THREE.Raycaster();
+        const _pointerNDC = new THREE.Vector2();
+
+        // Gesture hysteresis state
+        let pendingGesture = null;
+        let pendingFrames = 0;
+
+        // =========================================================================
+        // INITIALIZATION
+        // =========================================================================
+        async function init() {
+            initThree();
+            setupLuxuryEnvironment();
+            setupLights();
+            createProceduralTextures();
+
+            createTreeOrnaments();
+            createStarTopper();
+            createFloorHalo();
+            createFairyGarland();
+            createGoldenStardust();
+            createNebulaMist();
+            createScatterAmbiance();
+            initPhotos();
+
+            setupPostProcessing();
+            setupEvents();
+
+            // Reveal the 3D scene immediately — don't block on webcam/MediaPipe!
+            requestAnimationFrame(() => {
+                const loader = document.getElementById('loader');
+                if (loader) {
+                    loader.style.opacity = '0';
+                    setTimeout(() => loader.remove(), 900);
+                }
+            });
+
+            animate();
+
+            // Start MediaPipe asynchronously in the background
+            initMediaPipeBackground();
+        }
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(CONFIG.colors.bg);
+            scene.fog = new THREE.FogExp2(CONFIG.colors.bg, 0.0085);
+
+            camera = new THREE.PerspectiveCamera(
+                CONFIG.camera.fovTree,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                500
+            );
+            camera.position.set(0, 0.8, CONFIG.camera.treeZ);
+
+            renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                alpha: false,
+                powerPreference: 'high-performance'
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.05;
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            container.appendChild(renderer.domElement);
+
+            mainGroup = new THREE.Group();
+            mainGroup.position.y = -1.65;
+            ornamentGroup = new THREE.Group();
+            photoGroup = new THREE.Group();
+            mainGroup.add(ornamentGroup);
+            mainGroup.add(photoGroup);
+            scene.add(mainGroup);
+        }
+
+        /**
+         * Custom Studio Light-Box PMREM Environment
+         * Produces crisp champagne-gold reflections & warm metallic highlights
+         * without washing out the deep matte forest greens.
+         */
+        function setupLuxuryEnvironment() {
+            const pmrem = new THREE.PMREMGenerator(renderer);
+            const envScene = new THREE.Scene();
+            envScene.background = new THREE.Color(0x050907);
+
+            const addPanel = (color, intensity, pos, scale, rot = [0, 0, 0]) => {
+                const geo = new THREE.PlaneGeometry(1, 1);
+                const mat = new THREE.MeshBasicMaterial({
+                    color: new THREE.Color(color).multiplyScalar(intensity),
+                    side: THREE.DoubleSide
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(...pos);
+                mesh.scale.set(...scale);
+                mesh.rotation.set(...rot);
+                envScene.add(mesh);
+            };
+
+            // Warm golden key softbox
+            addPanel(0xffe4a8, 4.5, [14, 16, 12], [18, 12, 1], [-0.4, 0.6, 0]);
+            // Overhead warm crown ring
+            addPanel(0xfff1cc, 3.8, [0, 22, 0], [20, 20, 1], [Math.PI / 2, 0, 0]);
+            // Subtle ruby-amber accent strip on right
+            addPanel(0xffb870, 2.8, [18, 2, -6], [10, 20, 1], [0, -Math.PI / 2.2, 0]);
+            // Cool moonlight rim strip on left for luxurious contrast
+            addPanel(0x6e95cc, 1.8, [-18, 10, -10], [14, 18, 1], [0, Math.PI / 2.6, 0]);
+            // Warm bounce from floor
+            addPanel(0x7a561e, 1.4, [0, -16, 4], [24, 24, 1], [-Math.PI / 2, 0, 0]);
+
+            const envRT = pmrem.fromScene(envScene, 0.04);
+            scene.environment = envRT.texture;
+            pmrem.dispose();
+        }
+
+        function setupLights() {
+            // Soft deep-forest ambient base
+            const hemi = new THREE.HemisphereLight(0xffe9be, 0x071a0e, 0.72);
+            scene.add(hemi);
+
+            // Warm interior heart glow inside the Christmas tree
+            innerTreeLight = new THREE.PointLight(0xffb648, 13, 30, 1.6);
+            innerTreeLight.position.set(0, 1.0, 0);
+            mainGroup.add(innerTreeLight);
+
+            // Lower warm fill so the tree skirt is richly lit
+            const lowerGlow = new THREE.PointLight(0xffaa3b, 9, 24, 1.7);
+            lowerGlow.position.set(0, -8.0, 4);
+            mainGroup.add(lowerGlow);
+
+            // Main golden cinema key spotlight
+            const keySpot = new THREE.SpotLight(0xffdfa0, 900, 140, Math.PI / 4.2, 0.65, 1.6);
+            keySpot.position.set(28, 36, 36);
+            scene.add(keySpot);
+
+            // Cool sapphire-silver rim backlight for edge separation
+            const rimSpot = new THREE.SpotLight(0x7ea8ff, 420, 130, Math.PI / 3.5, 0.75, 1.6);
+            rimSpot.position.set(-32, 22, -30);
+            scene.add(rimSpot);
+
+            // Subtle front fill for photo clarity and red bauble sheen
+            const frontFill = new THREE.DirectionalLight(0xfff0d4, 0.55);
+            frontFill.position.set(0, 4, 40);
+            scene.add(frontFill);
+        }
+
+        function setupPostProcessing() {
+            const renderPass = new RenderPass(scene, camera);
+            bloomPass = new UnrealBloomPass(
+                new THREE.Vector2(window.innerWidth, window.innerHeight),
+                0.38,   // strength — refined cinema halation without blowing out matte greens
+                0.48,   // radius — soft luxury spread
+                0.82    // threshold — only true specular gold, star & fairy lights bloom
+            );
+
+            const outputPass = new OutputPass();
+
+            composer = new EffectComposer(renderer);
+            composer.addPass(renderPass);
+            composer.addPass(bloomPass);
+            composer.addPass(outputPass);
+        }
+
+        // =========================================================================
+        // PROCEDURAL TEXTURES (Candy Cane & Luxury Gift Box Ribbon)
+        // =========================================================================
+        function createProceduralTextures() {
+            // 1. Classic Glossy Red & Ivory Candy Cane Stripes
+            const c1 = document.createElement('canvas');
+            c1.width = 256; c1.height = 256;
+            const ctx1 = c1.getContext('2d');
+            ctx1.fillStyle = '#fcf8ee';
+            ctx1.fillRect(0, 0, 256, 256);
+
+            // Primary crimson spiral stripes
+            ctx1.fillStyle = '#a80c18';
+            for (let i = -256; i < 512; i += 64) {
+                ctx1.beginPath();
+                ctx1.moveTo(i, 0);
+                ctx1.lineTo(i + 28, 0);
+                ctx1.lineTo(i + 28 + 256, 256);
+                ctx1.lineTo(i + 256, 256);
+                ctx1.closePath();
+                ctx1.fill();
+
+                // Thin champagne gold pinstripe beside red stripe
+                ctx1.fillStyle = '#dfb55a';
+                ctx1.beginPath();
+                ctx1.moveTo(i + 32, 0);
+                ctx1.lineTo(i + 37, 0);
+                ctx1.lineTo(i + 37 + 256, 256);
+                ctx1.lineTo(i + 32 + 256, 256);
+                ctx1.closePath();
+                ctx1.fill();
+                ctx1.fillStyle = '#a80c18';
+            }
+            caneTexture = new THREE.CanvasTexture(c1);
+            caneTexture.wrapS = THREE.RepeatWrapping;
+            caneTexture.wrapT = THREE.RepeatWrapping;
+            caneTexture.repeat.set(2.5, 4);
+            caneTexture.colorSpace = THREE.SRGBColorSpace;
+
+            // 2. Matte Emerald Gift Box with Subtle Satin Gold Ribbon Cross
+            const c2 = document.createElement('canvas');
+            c2.width = 256; c2.height = 256;
+            const ctx2 = c2.getContext('2d');
+            ctx2.fillStyle = '#1b5a34';
+            ctx2.fillRect(0, 0, 256, 256);
+
+            // Subtle woven velvet matte micro-texture
+            ctx2.fillStyle = 'rgba(255,255,255,0.035)';
+            for (let y = 0; y < 256; y += 4) {
+                ctx2.fillRect(0, y, 256, 1);
+            }
+            // Soft dark edge bevel for tactile luxury box definition
+            ctx2.strokeStyle = 'rgba(6, 24, 13, 0.55)';
+            ctx2.lineWidth = 14;
+            ctx2.strokeRect(7, 7, 242, 242);
+
+            // Delicate satin gold cross ribbon
+            const grad = ctx2.createLinearGradient(116, 0, 140, 0);
+            grad.addColorStop(0, '#9c752a');
+            grad.addColorStop(0.5, '#ecc874');
+            grad.addColorStop(1, '#9c752a');
+            ctx2.fillStyle = grad;
+            ctx2.fillRect(119, 0, 18, 256);
+            ctx2.fillRect(0, 119, 256, 18);
+
+            giftRibbonTexture = new THREE.CanvasTexture(c2);
+            giftRibbonTexture.colorSpace = THREE.SRGBColorSpace;
+        }
+
+        // =========================================================================
+        // MATHEMATICALLY BALANCED CONE DISTRIBUTION (Fixes Bottom-Sparse Bug!)
+        // =========================================================================
+        /**
+         * Samples a point on a lush, tiered evergreen cone.
+         * Key mathematical fix:
+         * Cone lateral circumference scales with (1 - t), so uniform area density
+         * requires t = 1 - sqrt(u). We also layer soft pine-bough tiers so the
+         * lower skirt is full, grounded, and unmistakably Christmas-tree shaped!
+         */
+        function sampleTreePosition(layerMode = 'shell', index = 0, total = 1) {
+            const H = CONFIG.tree.height;
+            const R = CONFIG.tree.baseRadius;
+            const halfH = H / 2;
+
+            // Stratified + uniform-area cone height sampling (dense & full at bottom!)
+            const u = Math.min(0.998, Math.max(0.002, (index + Math.random()) / total));
+            // 1 - u^0.52 gives mathematically uniform surface density with a lush grounded base
+            let t = 1.0 - Math.pow(u, 0.52);
+
+            const y = t * H - halfH;
+
+            // Classic evergreen bough silhouette: gentle layered flare per tier
+            const baseConeRadius = R * Math.pow(1.0 - t, 0.94);
+            const tierPhase = (t * CONFIG.tree.tiers) % 1.0;
+            // Sawtooth-like organic branch droop: wider at bottom of each tier, tucked at top
+            const boughWave = 1.0 + 0.16 * (1.0 - tierPhase) * (1.0 - t * 0.45);
+            const maxR = Math.max(0.28, baseConeRadius * boughWave);
+
+            // Golden-angle spiral distribution eliminates vertical banding/gaps
+            const goldenAngle = 2.399963229728653;
+            const angle = index * goldenAngle + (Math.random() - 0.5) * 0.45;
+
+            if (layerMode === 'sash') {
+                // Continuous sweeping golden silk ribbon spiraling cleanly around the tree exterior
+                const frac = index / Math.max(1, total);
+                const st = 0.04 + frac * 0.90;
+                const sy = st * H - halfH;
+                const sBaseR = R * Math.pow(1.0 - st, 0.94);
+                const sTier = (st * CONFIG.tree.tiers) % 1.0;
+                const sWave = 1.0 + 0.14 * (1.0 - sTier) * (1.0 - st * 0.45);
+                const sr = Math.max(0.55, sBaseR * sWave) + 0.42;
+                const turns = 5.5;
+                const sa = st * turns * Math.PI * 2;
+                return new THREE.Vector3(Math.cos(sa) * sr, sy, Math.sin(sa) * sr);
+            }
+
+            let r;
+            if (layerMode === 'foliage') {
+                // Fills both inner volume and outer bough tips for lush, unmistakable matte emerald body
+                r = maxR * (0.48 + 0.56 * Math.sqrt(Math.random()));
+            } else if (layerMode === 'ornament') {
+                // Sits proudly near the outer surface of the boughs
+                r = maxR * (0.86 + 0.18 * Math.random());
+            } else {
+                // Photos float gracefully in a slightly outer curated ring
+                r = maxR * (1.02 + 0.14 * Math.random());
+            }
+
+            return new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r);
+        }
+
+        function sampleScatterPosition(minR = 8, maxR = 38) {
+            // Wide 360° immersive volumetric cloud enveloping the camera (at z≈18)
+            // with rich foreground, mid-ground, and deep cosmic background layers
+            const u = Math.random();
+            const r = minR + Math.pow(u, 0.58) * (maxR - minR);
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            return new THREE.Vector3(
+                r * Math.sin(phi) * Math.cos(theta) * 1.15,
+                r * Math.cos(phi) * 0.72,
+                r * Math.sin(phi) * Math.sin(theta) * 1.15
+            );
+        }
+
+        // =========================================================================
+        // HIGH-PERFORMANCE INSTANCED ORNAMENT BATCHES
+        // =========================================================================
+        class InstancedOrnamentBatch {
+            constructor(geometry, material, count, options) {
+                this.count = count;
+                this.options = options;
+                this.mesh = new THREE.InstancedMesh(geometry, material, count);
+                this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+
+                // Optional synced secondary mesh (e.g. 3D gold ribbon & bow on gift box, or crown cap on bauble)
+                this.accentMesh = null;
+                if (options.accentGeometry && options.accentMaterial) {
+                    this.accentMesh = new THREE.InstancedMesh(options.accentGeometry, options.accentMaterial, count);
+                    this.accentMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+                }
+
+                this.posTree = new Array(count);
+                this.posScatter = new Array(count);
+                this.posCurr = new Array(count);
+                this.rotTree = new Array(count);
+                this.rotCurr = new Array(count);
+                this.spinVel = new Array(count);
+                this.baseScale = new Float32Array(count);
+                this.currScale = new Float32Array(count);
+                this.phase = new Float32Array(count);
+
+                const colorTmp = new THREE.Color();
+                const palette = options.colorVariations || null;
+
+                for (let i = 0; i < count; i++) {
+                    const pTree = sampleTreePosition(options.layerMode, i, count);
+                    const pScatter = sampleScatterPosition(options.scatterMin, options.scatterMax);
+
+                    this.posTree[i] = pTree;
+                    this.posScatter[i] = pScatter;
+                    this.posCurr[i] = pTree.clone();
+
+                    // Orient outward, tangent (for spiral silk sash), or organically tilted on the tree
+                    const outwardYaw = Math.atan2(pTree.x, pTree.z);
+                    if (options.layerMode === 'sash') {
+                        this.rotTree[i] = new THREE.Euler(
+                            0.18,
+                            outwardYaw,
+                            -0.22
+                        );
+                    } else if (options.uprightOnTree) {
+                        this.rotTree[i] = new THREE.Euler(
+                            (Math.random() - 0.5) * options.treeTilt,
+                            outwardYaw + (Math.random() - 0.5) * 0.9,
+                            (Math.random() - 0.5) * options.treeTilt
+                        );
+                    } else {
+                        this.rotTree[i] = new THREE.Euler(
+                            (Math.random() - 0.5) * options.treeTilt,
+                            outwardYaw + (Math.random() - 0.5) * 1.4,
+                            (Math.random() - 0.5) * options.treeTilt
+                        );
+                    }
+                    this.rotCurr[i] = this.rotTree[i].clone();
+
+                    const spin = options.spinSpeed || 1.2;
+                    this.spinVel[i] = new THREE.Vector3(
+                        (Math.random() - 0.5) * spin,
+                        (Math.random() - 0.5) * spin,
+                        (Math.random() - 0.5) * spin
+                    );
+
+                    // Scale slightly larger near bottom of tree, delicately smaller toward top
+                    const heightFactor = 1.0 - ((pTree.y + CONFIG.tree.height / 2) / CONFIG.tree.height) * 0.30;
+                    const s = (options.minScale + Math.random() * (options.maxScale - options.minScale)) * heightFactor;
+                    this.baseScale[i] = s;
+                    this.currScale[i] = s;
+                    this.phase[i] = Math.random() * Math.PI * 2;
+
+                    if (palette) {
+                        const hex = palette[Math.floor(Math.random() * palette.length)];
+                        colorTmp.setHex(hex);
+                        this.mesh.setColorAt(i, colorTmp);
+                    }
+
+                    _dummy.position.copy(pTree);
+                    _dummy.rotation.copy(this.rotTree[i]);
+                    _dummy.scale.setScalar(s);
+                    _dummy.updateMatrix();
+                    this.mesh.setMatrixAt(i, _dummy.matrix);
+                    if (this.accentMesh) this.accentMesh.setMatrixAt(i, _dummy.matrix);
+                }
+
+                if (palette && this.mesh.instanceColor) {
+                    this.mesh.instanceColor.needsUpdate = true;
+                }
+                this.mesh.instanceMatrix.needsUpdate = true;
+                ornamentGroup.add(this.mesh);
+                if (this.accentMesh) {
+                    this.accentMesh.instanceMatrix.needsUpdate = true;
+                    ornamentGroup.add(this.accentMesh);
+                }
+            }
+
+            update(dt, elapsed, mode, morph) {
+                const isTree = mode === 'TREE';
+                const isFocus = mode === 'FOCUS';
+                const lerpScale = Math.min(1, dt * 4.0);
+
+                // Smooth ease-out burst curve + helical spiral swirl envelope (peaks mid-explosion!)
+                const smoothM = morph * morph * (3.0 - 2.0 * morph);
+                const swirlEnv = Math.sin(Math.min(1, Math.max(0, morph)) * Math.PI);
+                // Centrifugal outward burst overshoot right in the middle of the explosion
+                const burstExpand = 1.0 + 0.24 * swirlEnv;
+
+                for (let i = 0; i < this.count; i++) {
+                    const pT = this.posTree[i];
+                    const pS = this.posScatter[i];
+                    const ph = this.phase[i];
+
+                    // Subtle organic weightless floating drift once scattered
+                    const driftAmt = smoothM;
+                    const sx = pS.x + Math.sin(elapsed * 0.52 + ph) * 0.72 * driftAmt;
+                    const sy = pS.y + Math.cos(elapsed * 0.45 + ph * 1.3) * 0.78 * driftAmt;
+                    const sz = pS.z + Math.sin(elapsed * 0.42 + ph * 0.7) * 0.72 * driftAmt;
+
+                    const focusSpread = isFocus ? 1.22 : 1.0;
+                    const bx = THREE.MathUtils.lerp(pT.x, sx * focusSpread, smoothM);
+                    const by = THREE.MathUtils.lerp(pT.y, sy * focusSpread, smoothM);
+                    const bz = THREE.MathUtils.lerp(pT.z, sz * focusSpread, smoothM);
+
+                    // Helical Rotational Burst: particles whip in a golden spiral vortex as they explode outward!
+                    const swirlAngle = swirlEnv * (1.75 + (ph / (Math.PI * 2)) * 1.35);
+                    const cosA = Math.cos(swirlAngle);
+                    const sinA = Math.sin(swirlAngle);
+                    const rx = (bx * cosA - bz * sinA) * burstExpand;
+                    const rz = (bx * sinA + bz * cosA) * burstExpand;
+                    const ry = by + swirlEnv * Math.sin(ph * 2.0) * 1.1;
+
+                    this.posCurr[i].set(rx, ry, rz);
+
+                    const rot = this.rotCurr[i];
+                    if (isTree && morph < 0.08) {
+                        const rt = this.rotTree[i];
+                        rot.x = THREE.MathUtils.lerp(rot.x, rt.x, dt * 3.5);
+                        rot.y = THREE.MathUtils.lerp(rot.y, rt.y, dt * 3.5);
+                        rot.z = THREE.MathUtils.lerp(rot.z, rt.z, dt * 3.5);
+                    } else {
+                        // Faster kinetic tumble during the burst, settling into weightless calm rotation
+                        const burstSpinMult = 1.0 + swirlEnv * 3.4;
+                        const sv = this.spinVel[i];
+                        rot.x += sv.x * burstSpinMult * dt;
+                        rot.y += sv.y * burstSpinMult * dt;
+                        rot.z += sv.z * burstSpinMult * dt;
+                    }
+
+                    const targetScale = isFocus ? this.baseScale[i] * 0.72 : this.baseScale[i];
+                    this.currScale[i] = THREE.MathUtils.lerp(this.currScale[i], targetScale, lerpScale);
+
+                    _dummy.position.copy(this.posCurr[i]);
+                    _dummy.rotation.copy(rot);
+                    _dummy.scale.setScalar(this.currScale[i]);
+                    _dummy.updateMatrix();
+                    this.mesh.setMatrixAt(i, _dummy.matrix);
+                    if (this.accentMesh) this.accentMesh.setMatrixAt(i, _dummy.matrix);
+                }
+
+                this.mesh.instanceMatrix.needsUpdate = true;
+                if (this.accentMesh) this.accentMesh.instanceMatrix.needsUpdate = true;
+            }
+        }
+
+        // Helper: safely convert & merge geometries with identical attributes
+        function mergeParts(geometries) {
+            const normalized = geometries.map(g => {
+                const nonIdx = g.index ? g.toNonIndexed() : g.clone();
+                if (!nonIdx.attributes.normal) nonIdx.computeVertexNormals();
+                // Keep only position + normal so mismatched UV layouts never fail merge
+                for (const key of Object.keys(nonIdx.attributes)) {
+                    if (key !== 'position' && key !== 'normal') {
+                        nonIdx.deleteAttribute(key);
+                    }
+                }
+                g.dispose();
+                return nonIdx;
+            });
+            const merged = mergeGeometries(normalized, false);
+            normalized.forEach(g => g.dispose());
+            return merged;
+        }
+
+        /**
+         * Builds Formal Luxury Gift Box geometries:
+         *  - bodyGeo: stepped-lid gift box (base + slightly wider lid)
+         *  - trimGeo: raised 3D cross-ribbons + central knot + 4 sculpted bow loops + 2 S-curved fluttering ribbon tails
+         */
+        function buildFormalGiftGeometries() {
+            const base = new THREE.BoxGeometry(0.82, 0.68, 0.82);
+            base.translate(0, -0.05, 0);
+
+            const lid = new THREE.BoxGeometry(0.89, 0.17, 0.89);
+            lid.translate(0, 0.34, 0);
+
+            const bodyGeo = mergeParts([base, lid]);
+
+            // Raised 3D metallic ribbon cross-bands hugging the box & lid
+            const trimParts = [];
+            const bandX = new THREE.BoxGeometry(0.925, 0.88, 0.115);
+            bandX.translate(0, 0.015, 0);
+            trimParts.push(bandX);
+
+            const bandZ = new THREE.BoxGeometry(0.115, 0.88, 0.925);
+            bandZ.translate(0, 0.015, 0);
+            trimParts.push(bandZ);
+
+            // Bow center knot
+            const knot = new THREE.OctahedronGeometry(0.09, 0);
+            knot.scale(1.15, 0.85, 1.15);
+            knot.translate(0, 0.48, 0);
+            trimParts.push(knot);
+
+            // 4 sculpted 3D ribbon bow loops (lean segment counts for silky 60 FPS)
+            for (let i = 0; i < 4; i++) {
+                const angle = (i * Math.PI) / 2 + Math.PI / 4;
+                const loop = new THREE.TorusGeometry(0.148, 0.036, 5, 10);
+                loop.scale(1.25, 0.72, 0.62);
+                loop.rotateZ(0.45);
+                loop.translate(0.14, 0.54, 0);
+                loop.rotateY(angle);
+                trimParts.push(loop);
+            }
+
+            // 2 gracefully fluttering S-curved ribbon tails draping off the lid
+            const tailCurve1 = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0.03, 0.47, 0.02),
+                new THREE.Vector3(0.24, 0.48, 0.16),
+                new THREE.Vector3(0.46, 0.42, 0.28),
+                new THREE.Vector3(0.55, 0.18, 0.34),
+                new THREE.Vector3(0.62, -0.10, 0.25)
+            ]);
+            const tail1 = new THREE.TubeGeometry(tailCurve1, 8, 0.029, 4, false);
+            trimParts.push(tail1);
+
+            const tailCurve2 = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-0.03, 0.47, -0.02),
+                new THREE.Vector3(-0.22, 0.49, 0.18),
+                new THREE.Vector3(-0.44, 0.41, 0.32),
+                new THREE.Vector3(-0.54, 0.14, 0.26),
+                new THREE.Vector3(-0.48, -0.14, 0.36)
+            ]);
+            const tail2 = new THREE.TubeGeometry(tailCurve2, 8, 0.027, 4, false);
+            trimParts.push(tail2);
+
+            const trimGeo = mergeParts(trimParts);
+            return { bodyGeo, trimGeo };
+        }
+
+        /**
+         * Builds Boutique Bauble Crown Cap + Hanging Ring geometry
+         */
+        function buildBaubleCapGeometry() {
+            const collar = new THREE.CylinderGeometry(0.10, 0.135, 0.13, 8);
+            collar.translate(0, 0.46, 0);
+
+            const ring = new THREE.TorusGeometry(0.068, 0.017, 5, 10);
+            ring.translate(0, 0.56, 0);
+
+            return mergeParts([collar, ring]);
+        }
+
+        /**
+         * Builds Curved Satin Silk Ribbon Sash Segment (飘带丝绸片)
+         */
+        function buildSilkSashGeometry() {
+            const geo = new THREE.PlaneGeometry(1.32, 0.28, 6, 1);
+            const pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const y = pos.getY(i);
+                // Gentle flowing S-curve wave + subtle curl along the ribbon width
+                const z = Math.sin(x * 3.0) * 0.14 + Math.cos(y * 6.0) * 0.03;
+                const yWave = y + Math.cos(x * 2.4) * 0.06;
+                pos.setXYZ(i, x, yWave, z);
+            }
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        function createTreeOrnaments() {
+            const { bodyGeo: giftBodyGeo, trimGeo: giftTrimGeo } = buildFormalGiftGeometries();
+            const baubleCapGeo = buildBaubleCapGeometry();
+            const silkSashGeo = buildSilkSashGeometry();
+
+            // Shared gleaming brushed champagne-gold ribbon/cap material
+            const goldTrimMat = new THREE.MeshStandardMaterial({
+                color: 0xf9dc8a,
+                metalness: 0.96,
+                roughness: 0.16,
+                envMapIntensity: 1.75,
+                emissive: 0x452d05,
+                emissiveIntensity: 0.22
+            });
+
+            // Shared crimson velvet ribbon material (for golden gift boxes)
+            const crimsonTrimMat = new THREE.MeshPhysicalMaterial({
+                color: 0xb50e1c,
+                metalness: 0.22,
+                roughness: 0.34,
+                clearcoat: 0.65,
+                clearcoatRoughness: 0.2,
+                emissive: 0x3b0408,
+                emissiveIntensity: 0.35
+            });
+
+            // 1. Matte Deep Forest Green Foliage Cubes (哑光松绿主体，构筑饱满沉稳树身)
+            const matteCubeGeo = new THREE.BoxGeometry(0.84, 0.84, 0.84);
+            const matteGreenMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                map: giftRibbonTexture,
+                metalness: 0.06,
+                roughness: 0.88,
+                envMapIntensity: 0.42,
+                emissive: 0x072413,
+                emissiveIntensity: 0.42
+            });
+            instancedSystems.push(new InstancedOrnamentBatch(
+                matteCubeGeo,
+                matteGreenMat,
+                CONFIG.tree.foliageCount,
+                {
+                    layerMode: 'foliage',
+                    minScale: 0.56,
+                    maxScale: 1.08,
+                    treeTilt: 0.85,
+                    spinSpeed: 0.95,
+                    scatterMin: 7,
+                    scatterMax: 38,
+                    colorVariations: [0xffffff, 0xe2f2e7, 0xcbe3d3, 0xf2faf5, 0xb8d6c2]
+                }
+            ));
+
+            // 2. Formal Emerald Velvet Luxury Gifts with 3D Gold Ribbons, Bows & Streamers
+            const emeraldGiftMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                metalness: 0.1,
+                roughness: 0.78,
+                envMapIntensity: 0.65,
+                emissive: 0x062111,
+                emissiveIntensity: 0.35
+            });
+            instancedSystems.push(new InstancedOrnamentBatch(
+                giftBodyGeo,
+                emeraldGiftMat,
+                CONFIG.tree.emeraldGiftCount,
+                {
+                    layerMode: 'ornament',
+                    accentGeometry: giftTrimGeo,
+                    accentMaterial: goldTrimMat,
+                    uprightOnTree: true,
+                    minScale: 0.62,
+                    maxScale: 1.05,
+                    treeTilt: 0.28,
+                    spinSpeed: 1.05,
+                    scatterMin: 8,
+                    scatterMax: 36,
+                    colorVariations: [0x144f2c, 0x1a5e36, 0x0f3d21, 0x1e693c]
+                }
+            ));
+
+            // 3. Formal Crimson Velvet Luxury Gifts with 3D Gold Ribbons, Bows & Streamers
+            const crimsonGiftMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                metalness: 0.16,
+                roughness: 0.42,
+                clearcoat: 0.55,
+                clearcoatRoughness: 0.18,
+                envMapIntensity: 1.1,
+                emissive: 0x380408,
+                emissiveIntensity: 0.35
+            });
+            instancedSystems.push(new InstancedOrnamentBatch(
+                giftBodyGeo,
+                crimsonGiftMat,
+                CONFIG.tree.crimsonGiftCount,
+                {
+                    layerMode: 'ornament',
+                    accentGeometry: giftTrimGeo,
+                    accentMaterial: goldTrimMat,
+                    uprightOnTree: true,
+                    minScale: 0.60,
+                    maxScale: 1.02,
+                    treeTilt: 0.26,
+                    spinSpeed: 1.1,
+                    scatterMin: 8,
+                    scatterMax: 35,
+                    colorVariations: [0x9e0c18, 0xb51220, 0x870913]
+                }
+            ));
+
+            // 4. Formal Brushed Champagne Gold Gifts with 3D Crimson Satin Bows & Streamers
+            const goldGiftMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                metalness: 0.94,
+                roughness: 0.22,
+                envMapIntensity: 1.45,
+                emissive: 0x332204,
+                emissiveIntensity: 0.16
+            });
+            instancedSystems.push(new InstancedOrnamentBatch(
+                giftBodyGeo,
+                goldGiftMat,
+                CONFIG.tree.goldGiftCount,
+                {
+                    layerMode: 'ornament',
+                    accentGeometry: giftTrimGeo,
+                    accentMaterial: crimsonTrimMat,
+                    uprightOnTree: true,
+                    minScale: 0.56,
+                    maxScale: 0.94,
+                    treeTilt: 0.28,
+                    spinSpeed: 1.15,
+                    scatterMin: 8,
+                    scatterMax: 36,
+                    colorVariations: [0xf7d682, 0xe7bc5b, 0xffdf94, 0xd8a848]
+                }
+            ));
+
+            // 5. Mirror-Polished Champagne Gold Baubles with Crown Caps (金属金圣诞球)
+            const sphereGeo = new THREE.SphereGeometry(0.45, 16, 14);
+            const goldSphereMat = new THREE.MeshPhysicalMaterial({
+                color: CONFIG.colors.warmGold,
+                metalness: 0.98,
+                roughness: 0.12,
+                clearcoat: 0.5,
+                clearcoatRoughness: 0.12,
+                envMapIntensity: 1.55,
+                emissive: 0x3b2705,
+                emissiveIntensity: 0.15
+            });
+            instancedSystems.push(new InstancedOrnamentBatch(
+                sphereGeo,
+                goldSphereMat,
+                CONFIG.tree.goldSphereCount,
+                {
+                    layerMode: 'ornament',
+                    accentGeometry: baubleCapGeo,
+                    accentMaterial: goldTrimMat,
+                    uprightOnTree: true,
+                    minScale: 0.44,
+                    maxScale: 0.94,
+                    treeTilt: 0.22,
+                    spinSpeed: 1.1,
+                    scatterMin: 7,
+                    scatterMax: 38,
+                    colorVariations: [0xffe08a, 0xf2c866, 0xfff0be, 0xdcb04c]
+                }
+            ));
+
+            // 6. Lacquered Ruby Christmas Red Baubles with Metallic Gold Crown Caps (圣诞红釉面球)
+            const redSphereMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                metalness: 0.28,
+                roughness: 0.15,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.06,
+                envMapIntensity: 1.55,
+                emissive: CONFIG.colors.crimsonGlow,
+                emissiveIntensity: 0.45
+            });
+            instancedSystems.push(new InstancedOrnamentBatch(
+                sphereGeo,
+                redSphereMat,
+                CONFIG.tree.redSphereCount,
+                {
+                    layerMode: 'ornament',
+                    accentGeometry: baubleCapGeo,
+                    accentMaterial: goldTrimMat,
+                    uprightOnTree: true,
+                    minScale: 0.52,
+                    maxScale: 1.02,
+                    treeTilt: 0.22,
+                    spinSpeed: 1.1,
+                    scatterMin: 8,
+                    scatterMax: 35,
+                    colorVariations: [0xb80e1c, 0x990a15, 0xc91a24, 0x8a0812]
+                }
+            ));
+
+            // 7. Sculpted Red & Ivory Candy Canes (圣诞糖果棍)
+            const caneCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, -0.78, 0),
+                new THREE.Vector3(0, 0.28, 0),
+                new THREE.Vector3(0.06, 0.56, 0),
+                new THREE.Vector3(0.28, 0.66, 0),
+                new THREE.Vector3(0.46, 0.50, 0),
+                new THREE.Vector3(0.44, 0.30, 0)
+            ]);
+            const caneGeo = new THREE.TubeGeometry(caneCurve, 26, 0.095, 10, false);
+            const caneMat = new THREE.MeshPhysicalMaterial({
+                map: caneTexture,
+                roughness: 0.25,
+                metalness: 0.06,
+                clearcoat: 0.85,
+                clearcoatRoughness: 0.15
+            });
+            instancedSystems.push(new InstancedOrnamentBatch(
+                caneGeo,
+                caneMat,
+                CONFIG.tree.candyCaneCount,
+                {
+                    layerMode: 'ornament',
+                    minScale: 0.68,
+                    maxScale: 1.12,
+                    treeTilt: 0.55,
+                    spinSpeed: 1.35,
+                    scatterMin: 9,
+                    scatterMax: 34
+                }
+            ));
+
+            // 8. Flowing Champagne-Gold Silk Ribbon Sash Wrapping the Tree (环绕树身的流动金色飘带)
+            const silkSashMat = new THREE.MeshPhysicalMaterial({
+                color: 0xf7d889,
+                metalness: 0.88,
+                roughness: 0.24,
+                clearcoat: 0.4,
+                side: THREE.DoubleSide,
+                envMapIntensity: 1.6,
+                emissive: 0x4f3508,
+                emissiveIntensity: 0.26
+            });
+            instancedSystems.push(new InstancedOrnamentBatch(
+                silkSashGeo,
+                silkSashMat,
+                CONFIG.tree.sashRibbonCount,
+                {
+                    layerMode: 'sash',
+                    minScale: 0.78,
+                    maxScale: 1.18,
+                    treeTilt: 0.1,
+                    spinSpeed: 0.85,
+                    scatterMin: 8,
+                    scatterMax: 36,
+                    colorVariations: [0xffe094, 0xe8bc5b, 0xfff0c4, 0xdca944]
+                }
+            ));
+        }
+
+        // =========================================================================
+        // SCULPTED BETHLEHEM STAR TOPPER (树顶八芒金星)
+        // =========================================================================
+        function createStarTopper() {
+            starGroup = new THREE.Group();
+            starGroup.position.set(0, CONFIG.tree.height / 2 + 1.45, 0);
+
+            // Extruded 5-point crisp star with beveled faces
+            const shape = new THREE.Shape();
+            const points = 5;
+            const outerR = 1.45;
+            const innerR = 0.58;
+            for (let i = 0; i < points * 2; i++) {
+                const r = i % 2 === 0 ? outerR : innerR;
+                const a = (i * Math.PI) / points + Math.PI / 2;
+                const x = Math.cos(a) * r;
+                const y = Math.sin(a) * r;
+                if (i === 0) shape.moveTo(x, y);
+                else shape.lineTo(x, y);
+            }
+            shape.closePath();
+
+            const starGeo = new THREE.ExtrudeGeometry(shape, {
+                depth: 0.26,
+                bevelEnabled: true,
+                bevelThickness: 0.18,
+                bevelSize: 0.12,
+                bevelSegments: 2
+            });
+            starGeo.center();
+
+            const starMat = new THREE.MeshStandardMaterial({
+                color: 0xfff0b8,
+                emissive: 0xffc14a,
+                emissiveIntensity: 1.45,
+                metalness: 0.95,
+                roughness: 0.08
+            });
+
+            const mainStar = new THREE.Mesh(starGeo, starMat);
+            starGroup.add(mainStar);
+
+            // Crossed smaller radiant octahedron spikes for 3D volumetric brilliance
+            const spikeGeo = new THREE.OctahedronGeometry(0.85, 0);
+            const spikeMat = new THREE.MeshBasicMaterial({
+                color: 0xfff6d6,
+                transparent: true,
+                opacity: 0.85
+            });
+            const coreSpike = new THREE.Mesh(spikeGeo, spikeMat);
+            coreSpike.scale.set(0.35, 2.3, 0.35);
+            starGroup.add(coreSpike);
+
+            const hSpike = coreSpike.clone();
+            hSpike.rotation.z = Math.PI / 2;
+            hSpike.scale.set(0.28, 1.85, 0.28);
+            starGroup.add(hSpike);
+
+            // Delicate golden halo ring around the star
+            const haloRingGeo = new THREE.TorusGeometry(1.75, 0.028, 12, 64);
+            const haloRingMat = new THREE.MeshBasicMaterial({
+                color: 0xffdf8d,
+                transparent: true,
+                opacity: 0.65
+            });
+            const haloRing = new THREE.Mesh(haloRingGeo, haloRingMat);
+            starGroup.add(haloRing);
+
+            // Warm star point light illuminating the crown of the tree
+            const starLight = new THREE.PointLight(0xffd470, 26, 22, 1.8);
+            starGroup.add(starLight);
+
+            mainGroup.add(starGroup);
+        }
+
+        // =========================================================================
+        // GROUND LUXURY LIGHT POOL (底部柔光倒影光晕)
+        // =========================================================================
+        function createFloorHalo() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512; canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(256, 256, 8, 256, 256, 250);
+            grad.addColorStop(0.0, 'rgba(255, 214, 122, 0.28)');
+            grad.addColorStop(0.32, 'rgba(186, 134, 48, 0.14)');
+            grad.addColorStop(0.65, 'rgba(14, 52, 28, 0.08)');
+            grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 512, 512);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            const geo = new THREE.PlaneGeometry(28, 28);
+            const mat = new THREE.MeshBasicMaterial({
+                map: tex,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            floorHalo = new THREE.Mesh(geo, mat);
+            floorHalo.rotation.x = -Math.PI / 2;
+            floorHalo.position.y = -CONFIG.tree.height / 2 - 0.6;
+            mainGroup.add(floorHalo);
+        }
+
+        // =========================================================================
+        // GPU SHADER BOKEH & VOLUMETRIC FLOATING NEBULA PARTICLES
+        // =========================================================================
+        function createBokehShaderMaterial(baseSize, opacityScale, options = {}) {
+            const isMist = !!options.isMist;
+            const maxPtSize = options.maxPointSize || 76.0;
+            const scatterSizeMult = options.scatterSizeMult || 1.55;
+            const scatterAlphaMult = options.scatterAlphaMult || 1.35;
+
+            return new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uMorph: { value: 0 },      // 0 = TREE, 1 = SCATTER/FOCUS
+                    uFocusDim: { value: 1.0 },
+                    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+                    uBaseSize: { value: baseSize },
+                    uOpacityScale: { value: opacityScale },
+                    uIsMist: { value: isMist ? 1.0 : 0.0 },
+                    uMaxPtSize: { value: maxPtSize },
+                    uScatterSizeMult: { value: scatterSizeMult },
+                    uScatterAlphaMult: { value: scatterAlphaMult }
+                },
+                vertexShader: `
+                    attribute vec3 aScatterPos;
+                    attribute float aSize;
+                    attribute float aPhase;
+                    attribute vec3 aColor;
+
+                    uniform float uTime;
+                    uniform float uMorph;
+                    uniform float uPixelRatio;
+                    uniform float uBaseSize;
+                    uniform float uMaxPtSize;
+                    uniform float uScatterSizeMult;
+
+                    varying vec3 vColor;
+                    varying float vTwinkle;
+                    varying float vMorph;
+
+                    void main() {
+                        vColor = aColor;
+
+                        // Smooth ease-in-out morph between Tree & Scatter
+                        float m = uMorph * uMorph * (3.0 - 2.0 * uMorph);
+                        vMorph = m;
+
+                        // Gentle orbital nebula drift in both Tree & Scatter
+                        float driftAmp = mix(0.45, 1.45, m);
+                        vec3 targetScatter = aScatterPos + vec3(
+                            sin(uTime * 0.35 + aPhase) * driftAmp,
+                            cos(uTime * 0.28 + aPhase * 1.3) * driftAmp * 1.1,
+                            sin(uTime * 0.32 + aPhase * 0.7) * driftAmp
+                        );
+
+                        vec3 treeDrift = position + vec3(
+                            sin(uTime * 0.4 + aPhase) * 0.28,
+                            cos(uTime * 0.32 + aPhase * 1.1) * 0.35,
+                            sin(uTime * 0.36 + aPhase * 0.8) * 0.28
+                        );
+
+                        vec3 pos = mix(treeDrift, targetScatter, m);
+
+                        // Synchronized Helical Rotational Burst for fairy lights, stardust & nebula!
+                        float swirlEnv = sin(clamp(uMorph, 0.0, 1.0) * 3.14159265);
+                        float swirlAngle = swirlEnv * (1.85 + mod(aPhase, 1.4));
+                        float cA = cos(swirlAngle);
+                        float sA = sin(swirlAngle);
+                        float expand = 1.0 + 0.25 * swirlEnv;
+                        pos.xz = vec2(pos.x * cA - pos.z * sA, pos.x * sA + pos.z * cA) * expand;
+                        pos.y += swirlEnv * sin(aPhase * 2.0) * 1.25;
+
+                        // Gentle shimmering pulse
+                        vTwinkle = 0.62 + 0.38 * sin(uTime * (1.8 + mod(aPhase, 2.0)) + aPhase * 5.0);
+
+                        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                        gl_Position = projectionMatrix * mvPosition;
+                        float scatterBoost = mix(1.0, uScatterSizeMult, m);
+                        float ptSize = (uBaseSize * scatterBoost * aSize * (0.85 + 0.3 * vTwinkle) * uPixelRatio) * (38.0 / max(5.0, -mvPosition.z));
+                        gl_PointSize = min(ptSize, uMaxPtSize);
+                    }
+                `,
+                fragmentShader: `
+                    uniform float uOpacityScale;
+                    uniform float uFocusDim;
+                    uniform float uIsMist;
+                    uniform float uScatterAlphaMult;
+
+                    varying vec3 vColor;
+                    varying float vTwinkle;
+                    varying float vMorph;
+
+                    void main() {
+                        vec2 uv = gl_PointCoord - vec2(0.5);
+                        float d = length(uv);
+                        if (d > 0.49) discard;
+
+                        // Strictly zero-at-boundary circular falloff (zero square edge artifacts)
+                        float edge = smoothstep(0.49, 0.0, d);
+                        float alpha;
+                        vec3 col = vColor;
+
+                        if (uIsMist > 0.5) {
+                            // Ultra-soft volumetric nebula cloud puff
+                            float cloud = pow(edge, 2.1);
+                            alpha = cloud * (0.75 + 0.25 * vTwinkle) * uOpacityScale * mix(0.85, uScatterAlphaMult, vMorph) * uFocusDim;
+                        } else {
+                            // Crisp twinkling star core + dreamy bokeh halo
+                            float halo = pow(edge, 2.6);
+                            float core = pow(edge, 7.0);
+                            col = mix(vColor, vec3(1.0, 0.98, 0.92), core * 0.55);
+                            alpha = (halo * 0.72 + core * 0.95) * vTwinkle * uOpacityScale * mix(1.0, uScatterAlphaMult, vMorph) * uFocusDim;
+                        }
+
+                        // Output pure RGB + single-pass alpha (no double-dimming with AdditiveBlending!)
+                        gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+                    }
+                `,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+        }
+
+        function createFairyGarland() {
+            const count = CONFIG.tree.garlandLights;
+            const H = CONFIG.tree.height;
+            const R = CONFIG.tree.baseRadius;
+            const halfH = H / 2;
+
+            const positions = new Float32Array(count * 3);
+            const scatterPos = new Float32Array(count * 3);
+            const sizes = new Float32Array(count);
+            const phases = new Float32Array(count);
+            const colors = new Float32Array(count * 3);
+
+            const warmPalette = [
+                new THREE.Color(0xfff1c4),
+                new THREE.Color(0xffd271),
+                new THREE.Color(0xffbe55),
+                new THREE.Color(0xffefcf)
+            ];
+
+            // Double helical warm fairy-light ribbon winding up the tree
+            for (let i = 0; i < count; i++) {
+                const strand = i % 2;
+                const u = i / count;
+                // Slightly fuller spacing along bottom where circumference is wider
+                const t = 1.0 - Math.pow(1.0 - u, 0.68);
+                const y = t * H - halfH;
+                const r = (R * Math.pow(1.0 - t, 0.94) + 0.45) * (0.98 + 0.08 * Math.sin(t * CONFIG.tree.tiers * Math.PI * 2));
+                const turns = 7.5;
+                const angle = t * turns * Math.PI * 2 + strand * Math.PI;
+
+                positions[i * 3]     = Math.cos(angle) * r;
+                positions[i * 3 + 1] = y + (Math.random() - 0.5) * 0.25;
+                positions[i * 3 + 2] = Math.sin(angle) * r;
+
+                const sp = sampleScatterPosition(11, 27);
+                scatterPos[i * 3]     = sp.x;
+                scatterPos[i * 3 + 1] = sp.y;
+                scatterPos[i * 3 + 2] = sp.z;
+
+                sizes[i] = 0.8 + Math.random() * 1.1;
+                phases[i] = Math.random() * Math.PI * 2;
+
+                const c = warmPalette[Math.floor(Math.random() * warmPalette.length)];
+                colors[i * 3]     = c.r;
+                colors[i * 3 + 1] = c.g;
+                colors[i * 3 + 2] = c.b;
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('aScatterPos', new THREE.BufferAttribute(scatterPos, 3));
+            geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+            geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+            geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+
+            const mat = createBokehShaderMaterial(14.5, 0.85, {
+                scatterSizeMult: 1.45,
+                scatterAlphaMult: 1.15,
+                maxPointSize: 54.0
+            });
+            garlandSystem = new THREE.Points(geo, mat);
+            mainGroup.add(garlandSystem);
+        }
+
+        function createGoldenStardust() {
+            const count = CONFIG.tree.stardustCount;
+            const H = CONFIG.tree.height;
+            const R = CONFIG.tree.baseRadius;
+
+            const positions = new Float32Array(count * 3);
+            const scatterPos = new Float32Array(count * 3);
+            const sizes = new Float32Array(count);
+            const phases = new Float32Array(count);
+            const colors = new Float32Array(count * 3);
+
+            const palette = [
+                new THREE.Color(0xffe8a8),
+                new THREE.Color(0xf4c76b),
+                new THREE.Color(0xfff6dd),
+                new THREE.Color(0xd99b38)
+            ];
+
+            for (let i = 0; i < count; i++) {
+                // In TREE mode: dreamy outer golden aura drifting gently around the tree
+                const t = Math.random();
+                const y = (t - 0.5) * (H + 8);
+                const auraR = (R * (1.0 - t * 0.65) + 2.5) + Math.random() * 14.0;
+                const a = Math.random() * Math.PI * 2;
+
+                positions[i * 3]     = Math.cos(a) * auraR;
+                positions[i * 3 + 1] = y;
+                positions[i * 3 + 2] = Math.sin(a) * auraR;
+
+                // In SCATTER mode: wide 360° cosmic starfield enveloping the viewer
+                const sp = sampleScatterPosition(6, 46);
+                scatterPos[i * 3]     = sp.x;
+                scatterPos[i * 3 + 1] = sp.y;
+                scatterPos[i * 3 + 2] = sp.z;
+
+                sizes[i] = 0.35 + Math.random() * 0.95;
+                phases[i] = Math.random() * Math.PI * 2;
+
+                const c = palette[Math.floor(Math.random() * palette.length)];
+                colors[i * 3]     = c.r;
+                colors[i * 3 + 1] = c.g;
+                colors[i * 3 + 2] = c.b;
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('aScatterPos', new THREE.BufferAttribute(scatterPos, 3));
+            geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+            geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+            geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+
+            const mat = createBokehShaderMaterial(11.5, 0.72, {
+                scatterSizeMult: 1.6,
+                scatterAlphaMult: 1.4,
+                maxPointSize: 44.0
+            });
+            stardustSystem = new THREE.Points(geo, mat);
+            mainGroup.add(stardustSystem);
+        }
+
+        /**
+         * Volumetric Floating Nebula Cloud Layer (柔焦流动星云云雾层)
+         * Creates luminous golden-amber, deep cosmic emerald, and warm rose-gold nebula bands
+         * gently spiraling around the tree and wrapping 360° around the viewer in Scatter mode.
+         */
+        function createNebulaMist() {
+            const count = CONFIG.tree.nebulaMistCount;
+            const H = CONFIG.tree.height;
+            const R = CONFIG.tree.baseRadius;
+
+            const positions = new Float32Array(count * 3);
+            const scatterPos = new Float32Array(count * 3);
+            const sizes = new Float32Array(count);
+            const phases = new Float32Array(count);
+            const colors = new Float32Array(count * 3);
+
+            const nebulaPalette = [
+                new THREE.Color(0xd9a13b), // Warm champagne gold nebula
+                new THREE.Color(0x9c651c), // Deep amber dust
+                new THREE.Color(0x165e3b), // Cosmic emerald veil
+                new THREE.Color(0x8f2431), // Subtle burgundy-rose glow
+                new THREE.Color(0xf2c974)  // Bright starlight mist
+            ];
+
+            for (let i = 0; i < count; i++) {
+                // In TREE mode: sweeping spiral nebula ribbon enveloping the silhouette
+                const arm = i % 2;
+                const u = i / count;
+                const y = (u - 0.5) * (H + 9);
+                const spiralAngle = u * 3.2 * Math.PI * 2 + arm * Math.PI + (Math.random() - 0.5) * 1.1;
+                const baseDist = R * (1.15 - u * 0.5) + 3.2 + Math.random() * 12.0;
+
+                positions[i * 3]     = Math.cos(spiralAngle) * baseDist;
+                positions[i * 3 + 1] = y + (Math.random() - 0.5) * 3.0;
+                positions[i * 3 + 2] = Math.sin(spiralAngle) * baseDist;
+
+                // In SCATTER mode: sweeping 360° tilted Milky Way nebula clouds surrounding the camera
+                const sArm = i % 3;
+                const sU = Math.random();
+                const sR = 9 + Math.pow(sU, 0.7) * 36;
+                const sAngle = sU * 4.5 + sArm * (Math.PI * 2 / 3) + (Math.random() - 0.5) * 1.3;
+                const sTiltY = Math.sin(sAngle) * sR * 0.28 + (Math.random() - 0.5) * 12;
+
+                scatterPos[i * 3]     = Math.cos(sAngle) * sR;
+                scatterPos[i * 3 + 1] = sTiltY;
+                scatterPos[i * 3 + 2] = Math.sin(sAngle) * sR;
+
+                sizes[i] = 0.8 + Math.random() * 1.35;
+                phases[i] = Math.random() * Math.PI * 2;
+
+                const c = nebulaPalette[Math.floor(Math.random() * nebulaPalette.length)];
+                colors[i * 3]     = c.r;
+                colors[i * 3 + 1] = c.g;
+                colors[i * 3 + 2] = c.b;
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('aScatterPos', new THREE.BufferAttribute(scatterPos, 3));
+            geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+            geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+            geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+
+            const mat = createBokehShaderMaterial(58.0, 0.18, {
+                isMist: true,
+                scatterSizeMult: 1.4,
+                scatterAlphaMult: 1.55,
+                maxPointSize: 118.0
+            });
+            nebulaMistSystem = new THREE.Points(geo, mat);
+            mainGroup.add(nebulaMistSystem);
+        }
+
+        // =========================================================================
+        // HAUTE-COUTURE SCATTER AMBIANCE (高定四角菱钻星芒)
+        // Emerges gracefully when bursting into Scatter, collapses cleanly in Tree
+        // =========================================================================
+        function buildCoutureStarGeometry() {
+            // Sleek elongated Cartier/Dior haute-joaillerie 4-point faceted diamond star
+            const vSpike = new THREE.OctahedronGeometry(0.55, 0);
+            vSpike.scale(0.16, 1.55, 0.14);
+
+            const hSpike = new THREE.OctahedronGeometry(0.55, 0);
+            hSpike.scale(1.12, 0.15, 0.14);
+
+            const core = new THREE.OctahedronGeometry(0.16, 0);
+            core.scale(1.0, 1.0, 0.55);
+
+            return mergeParts([vSpike, hSpike, core]);
+        }
+
+        function createScatterAmbiance() {
+            const root = new THREE.Group();
+            mainGroup.add(root);
+
+            // 48 Elongated 4-Point Couture Starbursts (高定四角星芒)
+            const starCount = 48;
+            const starGeo = buildCoutureStarGeometry();
+            const starMat = new THREE.MeshStandardMaterial({
+                color: 0xfff0be,
+                metalness: 0.96,
+                roughness: 0.1,
+                envMapIntensity: 1.9,
+                emissive: 0xd9a13b,
+                emissiveIntensity: 0.72,
+                transparent: true,
+                opacity: 0
+            });
+            const starMesh = new THREE.InstancedMesh(starGeo, starMat, starCount);
+            const starData = [];
+            for (let i = 0; i < starCount; i++) {
+                const r = 11 + Math.random() * 27;
+                const theta = Math.random() * Math.PI * 2;
+                const y = (Math.random() - 0.5) * 24;
+                starData.push({
+                    basePos: new THREE.Vector3(Math.cos(theta) * r, y, Math.sin(theta) * r),
+                    rot: new THREE.Euler(Math.random() * 0.4, Math.random() * Math.PI, Math.random() * 0.4),
+                    scale: 0.48 + Math.random() * 0.75,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 0.35 + Math.random() * 0.6
+                });
+            }
+            root.add(starMesh);
+
+            scatterAmbiance = {
+                root,
+                update(dt, elapsed, morph, isFocus) {
+                    const smoothM = morph * morph * (3.0 - 2.0 * morph);
+                    const vis = smoothM;
+                    root.visible = vis > 0.01;
+                    if (!root.visible) return;
+
+                    const focusFade = isFocus ? 0.45 : 1.0;
+                    const spreadScale = 0.25 + 0.75 * vis;
+
+                    // Couture 4-point starbursts twinkle softly in outer space
+                    starMat.opacity = vis * 0.92 * focusFade;
+                    for (let i = 0; i < starCount; i++) {
+                        const d = starData[i];
+                        const pulse = 0.78 + 0.32 * Math.sin(elapsed * 2.1 + d.phase);
+                        _dummy.position.set(
+                            d.basePos.x * spreadScale + Math.sin(elapsed * 0.35 + d.phase) * 0.9,
+                            d.basePos.y * spreadScale + Math.cos(elapsed * 0.30 + d.phase) * 1.1,
+                            d.basePos.z * spreadScale + Math.sin(elapsed * 0.32 + d.phase * 1.4) * 0.9
+                        );
+                        d.rot.y += d.speed * dt;
+                        _dummy.rotation.copy(d.rot);
+                        _dummy.scale.setScalar(d.scale * pulse * vis);
+                        _dummy.updateMatrix();
+                        starMesh.setMatrixAt(i, _dummy.matrix);
+                    }
+                    starMesh.instanceMatrix.needsUpdate = true;
+                }
+            };
+        }
+
+        // =========================================================================
+        // PHOTO CLOUD & LUXURY GALLERY FRAMES (Aspect-Ratio Preserved + Base64 Ready)
+        // =========================================================================
+        class PhotoCard {
+            constructor(texture, title, aspect = 1.0, index = 0, total = 6, isPlaceholder = false) {
+                this.title = title || 'Holiday Memory';
+                this.isPlaceholder = isPlaceholder;
+
+                // Clamp aspect ratio gracefully so extreme panoramas still look curated
+                const clampedAspect = THREE.MathUtils.clamp(aspect, 0.65, 1.55);
+                const maxDim = 1.55;
+                const photoW = clampedAspect >= 1 ? maxDim : maxDim * clampedAspect;
+                const photoH = clampedAspect >= 1 ? maxDim / clampedAspect : maxDim;
+                const border = 0.14;
+
+                this.group = new THREE.Group();
+                this.group.userData.photoCard = this;
+
+                // 1. Beveled brushed champagne-gold frame
+                const frameGeo = new THREE.BoxGeometry(photoW + border * 2, photoH + border * 2, 0.08);
+                const frameMat = new THREE.MeshStandardMaterial({
+                    color: 0xe8c067,
+                    metalness: 0.94,
+                    roughness: 0.22,
+                    envMapIntensity: 1.5,
+                    emissive: 0x3b2605,
+                    emissiveIntensity: 0.22
+                });
+                const frameMesh = new THREE.Mesh(frameGeo, frameMat);
+                this.group.add(frameMesh);
+
+                // 2. Subtle dark velvet inner mat
+                const matGeo = new THREE.PlaneGeometry(photoW + 0.06, photoH + 0.06);
+                const matBack = new THREE.MeshBasicMaterial({ color: 0x0b0a08 });
+                const matMesh = new THREE.Mesh(matGeo, matBack);
+                matMesh.position.z = 0.042;
+                this.group.add(matMesh);
+
+                // 3. The Photo Canvas (Tone-mapped cleanly with MeshBasicMaterial so colors stay true)
+                const photoGeo = new THREE.PlaneGeometry(photoW, photoH);
+                const photoMat = new THREE.MeshBasicMaterial({
+                    map: texture,
+                    toneMapped: false
+                });
+                const photoMesh = new THREE.Mesh(photoGeo, photoMat);
+                photoMesh.position.z = 0.046;
+                photoMesh.userData.photoCard = this;
+                this.group.add(photoMesh);
+
+                // 4. Elegant engraved gold backplate (visible when tumbling in Scatter!)
+                const backGeo = new THREE.PlaneGeometry(photoW, photoH);
+                const backMat = new THREE.MeshStandardMaterial({
+                    color: 0x0d2617,
+                    metalness: 0.35,
+                    roughness: 0.65
+                });
+                const backMesh = new THREE.Mesh(backGeo, backMat);
+                backMesh.position.z = -0.042;
+                backMesh.rotation.y = Math.PI;
+                this.group.add(backMesh);
+
+                this.baseScale = 0.85;
+                this.group.scale.setScalar(this.baseScale);
+
+                this.posTree = new THREE.Vector3();
+                this.posScatter = new THREE.Vector3();
+                this.spinSpeed = new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.26,
+                    (Math.random() - 0.5) * 0.32,
+                    (Math.random() - 0.5) * 0.18
+                );
+                this.phase = Math.random() * Math.PI * 2;
+
+                this.assignLayout(index, total);
+                this.group.position.copy(this.posTree);
+                photoGroup.add(this.group);
+            }
+
+            assignLayout(index, total) {
+                const H = CONFIG.tree.height;
+                const R = CONFIG.tree.baseRadius;
+                const halfH = H / 2;
+
+                // Evenly spiral photos from lower skirt (14%) up to upper crown (82%)
+                const frac = (index + 0.5) / Math.max(1, total);
+                const t = 0.12 + frac * 0.70;
+                const y = t * H - halfH;
+                const r = R * Math.pow(1.0 - t, 0.94) + 1.05;
+                const angle = index * 2.399963 + 0.6;
+
+                this.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+                this.outwardYaw = Math.atan2(this.posTree.x, this.posTree.z);
+
+                // Curated 360° surround gallery ring in Scatter (feels immersive around the viewer)
+                const scatterAngle = (index / Math.max(1, total)) * Math.PI * 2 + 0.25;
+                const scatterR = 11.0 + (index % 3) * 4.5;
+                const scatterY = Math.sin(index * 1.9) * 5.5;
+                this.posScatter.set(
+                    Math.cos(scatterAngle) * scatterR,
+                    scatterY,
+                    Math.sin(scatterAngle) * scatterR
+                );
+            }
+
+            update(dt, elapsed, mode, focusTarget, morph = 0) {
+                const isFocused = (mode === 'FOCUS' && focusTarget === this);
+
+                if (isFocused) {
+                    // Place cleanly dead-center directly in front of the camera lens (with breathing room above dock)
+                    const focusDist = 11.2;
+                    _vecA.set(camera.position.x, camera.position.y + 0.12, camera.position.z - focusDist);
+                    _matInv.copy(mainGroup.matrixWorld).invert();
+                    _vecA.applyMatrix4(_matInv);
+
+                    this.group.position.lerp(_vecA, Math.min(1, dt * 6.0));
+
+                    // EXACT front-facing upright orientation:
+                    // Target world quaternion = camera.quaternion (+Z faces straight at viewer, +Y straight up)
+                    mainGroup.getWorldQuaternion(_quatParent).invert();
+                    _quatTarget.copy(_quatParent).multiply(camera.quaternion);
+                    this.group.quaternion.slerp(_quatTarget, Math.min(1, dt * 7.5));
+
+                    const targetScale = 2.18;
+                    const s = THREE.MathUtils.lerp(this.group.scale.x, targetScale, Math.min(1, dt * 5.2));
+                    this.group.scale.setScalar(s);
+                } else if (mode === 'TREE') {
+                    // Swirl smoothly back into place along the golden vortex
+                    const swirlEnv = Math.sin(Math.min(1, Math.max(0, morph)) * Math.PI);
+                    const sa = swirlEnv * 1.6;
+                    const ca = Math.cos(sa), sA = Math.sin(sa);
+                    _vecA.set(
+                        this.posTree.x * ca - this.posTree.z * sA,
+                        this.posTree.y,
+                        this.posTree.x * sA + this.posTree.z * ca
+                    );
+                    this.group.position.lerp(_vecA, Math.min(1, dt * 3.5));
+                    this.group.rotation.x = THREE.MathUtils.lerp(this.group.rotation.x, -0.14, Math.min(1, dt * 3.2));
+                    this.group.rotation.y = THREE.MathUtils.lerp(this.group.rotation.y, this.outwardYaw, Math.min(1, dt * 3.2));
+                    this.group.rotation.z = THREE.MathUtils.lerp(this.group.rotation.z, 0, Math.min(1, dt * 3.2));
+
+                    const s = THREE.MathUtils.lerp(this.group.scale.x, this.baseScale, Math.min(1, dt * 3.8));
+                    this.group.scale.setScalar(s);
+                } else {
+                    // SCATTER or background during FOCUS — whirl outward in sync with the spiral burst!
+                    const smoothM = morph * morph * (3.0 - 2.0 * morph);
+                    const swirlEnv = Math.sin(Math.min(1, Math.max(0, morph)) * Math.PI);
+                    const expand = 1.0 + 0.2 * swirlEnv;
+                    const sa = swirlEnv * (1.7 + (this.phase / (Math.PI * 2)) * 1.1);
+                    const ca = Math.cos(sa), sA = Math.sin(sa);
+
+                    const sx = this.posScatter.x + Math.sin(elapsed * 0.5 + this.phase) * 0.8;
+                    const sy = this.posScatter.y + Math.cos(elapsed * 0.45 + this.phase) * 0.9;
+                    const sz = this.posScatter.z + Math.sin(elapsed * 0.4 + this.phase * 1.2) * 0.8;
+                    const spread = mode === 'FOCUS' ? 1.3 : 1.0;
+
+                    const bx = THREE.MathUtils.lerp(this.posTree.x, sx * spread, smoothM);
+                    const by = THREE.MathUtils.lerp(this.posTree.y, sy * spread, smoothM);
+                    const bz = THREE.MathUtils.lerp(this.posTree.z, sz * spread, smoothM);
+
+                    _vecA.set((bx * ca - bz * sA) * expand, by, (bx * sA + bz * ca) * expand);
+                    this.group.position.lerp(_vecA, Math.min(1, dt * 5.0));
+
+                    const spinBoost = 1.0 + swirlEnv * 2.5;
+                    this.group.rotation.x += this.spinSpeed.x * spinBoost * dt;
+                    this.group.rotation.y += this.spinSpeed.y * spinBoost * dt;
+                    this.group.rotation.z += this.spinSpeed.z * spinBoost * dt;
+
+                    const targetScale = mode === 'FOCUS' ? this.baseScale * 0.85 : this.baseScale * 1.75;
+                    const s = THREE.MathUtils.lerp(this.group.scale.x, targetScale, Math.min(1, dt * 3.5));
+                    this.group.scale.setScalar(s);
+                }
+            }
+
+            dispose() {
+                photoGroup.remove(this.group);
+                this.group.traverse(obj => {
+                    if (obj.geometry) obj.geometry.dispose();
+                    if (obj.material) {
+                        if (obj.material.map) obj.material.map.dispose();
+                        obj.material.dispose();
+                    }
+                });
+            }
+        }
+
+        function createLuxuryHolidayCardTexture(cardConfig) {
+            const canvas = document.createElement('canvas');
+            const w = cardConfig.aspect >= 1 ? 640 : 520;
+            const h = Math.round(w / cardConfig.aspect);
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+
+            // Rich velvety gradient backdrop
+            const bg = ctx.createRadialGradient(w * 0.5, h * 0.35, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+            bg.addColorStop(0, cardConfig.bgLight);
+            bg.addColorStop(1, cardConfig.bgDark);
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, w, h);
+
+            // Delicate double champagne gold border
+            ctx.strokeStyle = 'rgba(242, 208, 122, 0.72)';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(24, 24, w - 48, h - 48);
+            ctx.strokeStyle = 'rgba(242, 208, 122, 0.32)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(36, 36, w - 72, h - 72);
+
+            // Subtle starry sparkles
+            for (let i = 0; i < 32; i++) {
+                const sx = 50 + Math.random() * (w - 100);
+                const sy = 50 + Math.random() * (h - 100);
+                const sr = 1 + Math.random() * 2.2;
+                ctx.fillStyle = `rgba(255, 232, 168, ${0.2 + Math.random() * 0.55})`;
+                ctx.beginPath();
+                ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Ornamental 4-point gold star emblem at top
+            const cx = w / 2;
+            const cy = h * 0.28;
+            ctx.fillStyle = '#f4d382';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 26);
+            ctx.quadraticCurveTo(cx + 3, cy - 3, cx + 22, cy);
+            ctx.quadraticCurveTo(cx + 3, cy + 3, cx, cy + 26);
+            ctx.quadraticCurveTo(cx - 3, cy + 3, cx - 22, cy);
+            ctx.quadraticCurveTo(cx - 3, cy - 3, cx, cy - 26);
+            ctx.fill();
+
+            // Typography
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#f8e2a6';
+            ctx.font = '500 44px "Cinzel", Georgia, serif';
+            ctx.fillText(cardConfig.line1, cx, h * 0.55);
+
+            ctx.fillStyle = '#dfba62';
+            ctx.font = '400 32px "Cinzel", Georgia, serif';
+            ctx.fillText(cardConfig.line2, cx, h * 0.66);
+
+            // Fine horizontal rule
+            ctx.strokeStyle = 'rgba(242, 208, 122, 0.45)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx - 75, h * 0.74);
+            ctx.lineTo(cx + 75, h * 0.74);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(245, 224, 166, 0.72)';
+            ctx.font = 'italic 22px "Cormorant Garamond", "Noto Serif SC", serif';
+            ctx.fillText(cardConfig.note, cx, h * 0.83);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        function relayoutAllPhotos() {
+            const total = photoItems.length;
+            photoItems.forEach((card, idx) => card.assignLayout(idx, total));
+        }
+
+        function addPhotoFromDataUrl(dataUrl, title = '珍藏瞬间', isFromPreset = false) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    // Remove default placeholder cards once real user photos arrive
+                    if (!STATE.hasUploadedCustom && !isFromPreset) {
+                        STATE.hasUploadedCustom = true;
+                        for (let i = photoItems.length - 1; i >= 0; i--) {
+                            if (photoItems[i].isPlaceholder) {
+                                photoItems[i].dispose();
+                                photoItems.splice(i, 1);
+                            }
+                        }
+                    }
+
+                    const tex = new THREE.Texture(img);
+                    tex.colorSpace = THREE.SRGBColorSpace;
+                    tex.anisotropy = 4;
+                    tex.needsUpdate = true;
+
+                    const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+                    const card = new PhotoCard(tex, title, aspect, photoItems.length, photoItems.length + 1, false);
+                    photoItems.push(card);
+                    relayoutAllPhotos();
+                    resolve(card);
+                };
+                img.onerror = () => resolve(null);
+                img.src = dataUrl;
+            });
+        }
+
+        function initPhotos() {
+            if (PRESET_PHOTOS.length > 0) {
+                STATE.hasUploadedCustom = true;
+                PRESET_PHOTOS.forEach((item, idx) => {
+                    const src = typeof item === 'string' ? item : item.src;
+                    const title = typeof item === 'string' ? `Memory ${idx + 1}` : (item.title || `Memory ${idx + 1}`);
+                    if (src) addPhotoFromDataUrl(src, title, true);
+                });
+                return;
+            }
+
+            // Curated default luxury holiday cards so the scene shines immediately
+            const defaults = [
+                { line1: 'JOYEUX', line2: 'NOËL', note: 'Winter Solstice · 2026', bgLight: '#183f28', bgDark: '#06120a', aspect: 0.82 },
+                { line1: 'LUMIÈRE', line2: 'D’HIVER', note: 'Golden Eve Memories', bgLight: '#4e1218', bgDark: '#160406', aspect: 1.25 },
+                { line1: 'SILENT', line2: 'NIGHT', note: 'Under the Starlight', bgLight: '#2c2210', bgDark: '#0b0804', aspect: 1.0 },
+                { line1: 'ÉTOILE', line2: 'ROYALE', note: 'Tap or Pinch to Focus', bgLight: '#133522', bgDark: '#050e09', aspect: 0.86 },
+                { line1: 'SEASON’S', line2: 'GREETINGS', note: 'Warmth & Wonder', bgLight: '#4a1714', bgDark: '#120504', aspect: 1.18 },
+                { line1: 'FOREVER', line2: 'GOLDEN', note: 'Upload Your Photos', bgLight: '#282312', bgDark: '#080704', aspect: 1.0 }
+            ];
+
+            defaults.forEach((cfg, idx) => {
+                const tex = createLuxuryHolidayCardTexture(cfg);
+                const card = new PhotoCard(tex, `${cfg.line1} ${cfg.line2} · ${cfg.note}`, cfg.aspect, idx, defaults.length, true);
+                photoItems.push(card);
+            });
+        }
+
+        // Compress uploaded image into crisp Base64 JPEG (max 1024px) for smooth GPU + compact HTML export
+        function compressImageToBase64(file, maxEdge = 1024, quality = 0.86) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let { naturalWidth: w, naturalHeight: h } = img;
+                        if (w > maxEdge || h > maxEdge) {
+                            const scale = maxEdge / Math.max(w, h);
+                            w = Math.round(w * scale);
+                            h = Math.round(h * scale);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                    img.src = ev.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleImageUpload(e) {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+
+            showToast(`正在导入 ${files.length} 张珍藏照片...`);
+            let added = 0;
+            for (const file of files) {
+                try {
+                    const base64 = await compressImageToBase64(file);
+                    const cleanTitle = file.name.replace(/\.[^/.]+$/, '');
+                    EMBEDDED_PHOTO_DATA.push({ title: cleanTitle, src: base64 });
+                    await addPhotoFromDataUrl(base64, cleanTitle, false);
+                    added++;
+                } catch (err) {
+                    console.warn('Photo load skipped:', err);
+                }
+            }
+            e.target.value = '';
+            if (added > 0) {
+                showToast(`已添加 ${added} 张照片 · 可点击「导出 Base64 版」永久内嵌`);
+            }
+        }
+
+        /**
+         * Exports a standalone HTML file with all uploaded photos embedded
+         * directly into PRESET_PHOTOS as Base64 data URLs.
+         */
+        function exportEmbeddedHtml() {
+            if (EMBEDDED_PHOTO_DATA.length === 0) {
+                showToast('请先点击「+ 上传照片」添加至少一张照片再导出');
+                return;
+            }
+            const rawHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const serialized = JSON.stringify(EMBEDDED_PHOTO_DATA);
+            const markerRegex = /\/\* PRESET_PHOTOS_START \*\/[\s\S]*?\/\* PRESET_PHOTOS_END \*\//;
+            const replacement = `/* PRESET_PHOTOS_START */\n        const PRESET_PHOTOS = ${serialized};\n        /* PRESET_PHOTOS_END */`;
+
+            if (!markerRegex.test(rawHtml)) {
+                showToast('导出失败：未找到预设照片锚点');
+                return;
+            }
+
+            // Reset runtime-mutated DOM state so exported HTML boots cleanly
+            let exported = rawHtml.replace(markerRegex, replacement);
+            // Clean out any injected canvas inside #canvas-container
+            exported = exported.replace(/<div id="canvas-container">[\s\S]*?<\/div>/, '<div id="canvas-container"></div>');
+
+            const blob = new Blob([exported], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `grand-luxury-tree-memories-${EMBEDDED_PHOTO_DATA.length}.html`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            showToast(`已导出包含 ${EMBEDDED_PHOTO_DATA.length} 张 Base64 照片的独立 HTML`);
+        }
+
+        // =========================================================================
+        // STATE TRANSITIONS & SMART PHOTO SELECTION
+        // =========================================================================
+        function pickSmartFocusPhoto(specificCard = null) {
+            if (!photoItems.length) return null;
+            if (specificCard) {
+                STATE.lastFocusIdx = photoItems.indexOf(specificCard);
+                return specificCard;
+            }
+
+            // Cycle cleanly or pick the photo nearest the front-center camera axis
+            let nextIdx = (STATE.lastFocusIdx + 1) % photoItems.length;
+            if (STATE.lastFocusIdx === -1) {
+                let bestScore = -Infinity;
+                photoItems.forEach((card, idx) => {
+                    card.group.getWorldPosition(_vecA);
+                    const score = _vecA.z - Math.hypot(_vecA.x, _vecA.y) * 0.35;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        nextIdx = idx;
+                    }
+                });
+            }
+            STATE.lastFocusIdx = nextIdx;
+            return photoItems[nextIdx];
+        }
+
+        function setMode(nextMode, specificCard = null) {
+            const prevMode = STATE.mode;
+            if (prevMode !== nextMode) {
+                STATE.userZoomOffset = 0;
+
+                // Choreographed rotational vortex impulse + brief radiant flash on TREE <-> SCATTER
+                if (prevMode === 'TREE' && (nextMode === 'SCATTER' || nextMode === 'FOCUS')) {
+                    STATE.rotation.burstSpinVel = 2.65;
+                    STATE.burstFlash = 1.0;
+                } else if (prevMode !== 'TREE' && nextMode === 'TREE') {
+                    STATE.rotation.burstSpinVel = -1.65;
+                    STATE.burstFlash = 0.55;
+                }
+            }
+            if (nextMode === 'FOCUS') {
+                STATE.mode = 'FOCUS';
+                STATE.focusTarget = pickSmartFocusPhoto(specificCard);
+            } else {
+                STATE.mode = nextMode;
+                STATE.focusTarget = null;
+            }
+            updateUIState();
+        }
+
+        function updateUIState() {
+            document.querySelectorAll('.pill-btn[data-mode]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === STATE.mode);
+            });
+
+            const caption = document.getElementById('focus-caption');
+            if (STATE.mode === 'FOCUS' && STATE.focusTarget) {
+                caption.textContent = STATE.focusTarget.title;
+                caption.classList.add('visible');
+            } else {
+                caption.classList.remove('visible');
+            }
+
+            const modeBadge = document.getElementById('webcam-mode-name');
+            if (modeBadge) modeBadge.textContent = STATE.mode;
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+        }
+
+        function setGestureStatus(stateClass, text) {
+            const dot = document.getElementById('status-dot');
+            const label = document.getElementById('status-label');
+            if (dot) {
+                dot.className = 'status-dot' + (stateClass ? ' ' + stateClass : '');
+            }
+            if (label) label.textContent = text;
+        }
+
+        // =========================================================================
+        // SCALE-INVARIANT MEDIAPIPE HAND GESTURE RECOGNITION (GPU + CPU Fallback)
+        // =========================================================================
+        async function createHandLandmarkerWithFallback(vision) {
+            const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+            const commonOpts = {
+                runningMode: 'VIDEO',
+                numHands: 1,
+                minHandDetectionConfidence: 0.45,
+                minHandPresenceConfidence: 0.45,
+                minTrackingConfidence: 0.45
+            };
+            try {
+                return await HandLandmarker.createFromOptions(vision, {
+                    baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+                    ...commonOpts
+                });
+            } catch (gpuErr) {
+                console.warn('MediaPipe GPU delegate failed, falling back to CPU:', gpuErr);
+                return await HandLandmarker.createFromOptions(vision, {
+                    baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
+                    ...commonOpts
+                });
+            }
+        }
+
+        async function initMediaPipeBackground() {
+            videoEl = document.getElementById('webcam');
+            webcamCanvas = document.getElementById('webcam-preview');
+            webcamCtx = webcamCanvas.getContext('2d');
+
+            if (!navigator.mediaDevices?.getUserMedia) {
+                setGestureStatus('', '当前浏览器不支持摄像头 · 请用 Chrome/Safari 打开或鼠标操作');
+                return;
+            }
+
+            try {
+                setGestureStatus('', '正在加载 MediaPipe 手势模型...');
+                const vision = await FilesetResolver.forVisionTasks(
+                    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm'
+                );
+                handLandmarker = await createHandLandmarkerWithFallback(vision);
+
+                setGestureStatus('', '正在请求摄像头权限...');
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+                    audio: false
+                });
+
+                videoEl.srcObject = stream;
+                await videoEl.play();
+
+                cameraRunning = true;
+                setGestureStatus('ready', '手势已就绪 · 点击「手势预览」可查看识别画面');
+                predictWebcam();
+            } catch (err) {
+                console.warn('Webcam/MediaPipe init issue:', err);
+                const msg = (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError')
+                    ? '摄像头权限未开启 · 请在浏览器地址栏允许摄像头权限'
+                    : '手势初始化未完成（可能受网络或内嵌浏览器限制）· 可用外部 Chrome 打开';
+                setGestureStatus('', msg);
+            }
+        }
+
+        let lastVideoTime = -1;
+        let lastDetectTs = 0;
+        function predictWebcam() {
+            if (!cameraRunning) return;
+            const nowPerf = performance.now();
+            // Cap MediaPipe inference to ~22 FPS so Three.js always enjoys full 60 FPS headroom
+            if (videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0 &&
+                videoEl.currentTime !== lastVideoTime && (nowPerf - lastDetectTs >= 44)) {
+                lastVideoTime = videoEl.currentTime;
+                let result = { landmarks: [] };
+                if (handLandmarker) {
+                    const now = Math.max(nowPerf, lastDetectTs + 1);
+                    lastDetectTs = now;
+                    try {
+                        result = handLandmarker.detectForVideo(videoEl, now);
+                        processGestures(result);
+                    } catch (err) {
+                        console.warn('Hand detection frame error:', err);
+                    }
+                }
+                if (STATE.showWebcam) drawWebcamPreview(result);
+            }
+            requestAnimationFrame(predictWebcam);
+        }
+
+        function processGestures(result) {
+            if (result.landmarks && result.landmarks.length > 0) {
+                const lm = result.landmarks[0];
+                STATE.hand.detected = true;
+
+                // Mirror X for intuitive left/right rotation
+                const rawX = -(lm[9].x - 0.5) * 2.0;
+                const rawY = (lm[9].y - 0.5) * 2.0;
+                STATE.hand.smoothX = THREE.MathUtils.lerp(STATE.hand.smoothX, rawX, 0.28);
+                STATE.hand.smoothY = THREE.MathUtils.lerp(STATE.hand.smoothY, rawY, 0.28);
+                STATE.hand.x = STATE.hand.smoothX;
+                STATE.hand.y = STATE.hand.smoothY;
+
+                // Aspect-ratio corrected 2D distance helper (prevents wide-angle webcam distortion)
+                const aspect = (videoEl.videoWidth || 640) / Math.max(1, videoEl.videoHeight || 480);
+                const dist = (a, b) => Math.hypot((a.x - b.x) * aspect, a.y - b.y);
+
+                const wrist = lm[0];
+                const midMcp = lm[9];
+                const palmScale = Math.max(0.04, dist(midMcp, wrist));
+
+                // Per-finger extension check (Tip vs PIP distance from wrist — 100% distance & tilt invariant!)
+                const fingerPairs = [
+                    [8, 6],   // Index
+                    [12, 10], // Middle
+                    [16, 14], // Ring
+                    [20, 18]  // Pinky
+                ];
+                let extendedCount = 0;
+                let curledCount = 0;
+                for (const [tipIdx, pipIdx] of fingerPairs) {
+                    const tipD = dist(lm[tipIdx], wrist);
+                    const pipD = dist(lm[pipIdx], wrist);
+                    if (tipD > pipD * 1.10) extendedCount++;
+                    if (tipD < pipD * 1.06) curledCount++;
+                }
+
+                // Pinch metric: Thumb tip (4) to Index tip (8) normalized by palm size
+                const pinchRatio = dist(lm[4], lm[8]) / palmScale;
+                // Check if middle/ring/pinky are not all tightly clenched into a fist
+                const otherFingersExtended = (
+                    (dist(lm[12], wrist) > dist(lm[10], wrist) * 1.04 ? 1 : 0) +
+                    (dist(lm[16], wrist) > dist(lm[14], wrist) * 1.04 ? 1 : 0) +
+                    (dist(lm[20], wrist) > dist(lm[18], wrist) * 1.04 ? 1 : 0)
+                );
+
+                let detectedGesture = 'NEUTRAL';
+                const inFocus = (STATE.mode === 'FOCUS');
+
+                // Schmitt-trigger hysteresis: once a photo is grabbed in FOCUS,
+                // keep it firmly locked until the user clearly releases (OPEN) or makes a FIST.
+                if (inFocus) {
+                    if (curledCount >= 3 && extendedCount <= 1 && pinchRatio > 0.32) {
+                        detectedGesture = 'FIST';
+                    } else if (extendedCount >= 4 && pinchRatio > 0.58) {
+                        detectedGesture = 'OPEN';
+                    } else if (pinchRatio < 0.52) {
+                        detectedGesture = 'PINCH';
+                    }
+                } else {
+                    if (pinchRatio < 0.40 && otherFingersExtended >= 1) {
+                        detectedGesture = 'PINCH';
+                    } else if (curledCount >= 3 && extendedCount <= 1) {
+                        detectedGesture = 'FIST';
+                    } else if (extendedCount >= 4 && pinchRatio > 0.48) {
+                        detectedGesture = 'OPEN';
+                    }
+                }
+
+                // 3-frame stability debounce
+                if (detectedGesture === 'NEUTRAL') {
+                    pendingGesture = null;
+                    pendingFrames = 0;
+                } else {
+                    if (detectedGesture === pendingGesture) {
+                        pendingFrames++;
+                    } else {
+                        pendingGesture = detectedGesture;
+                        pendingFrames = 1;
+                    }
+
+                    if (pendingFrames === 3) {
+                        STATE.hand.gesture = detectedGesture;
+                        // Strictly lock on the grabbed photo while in FOCUS — never auto-switch before release!
+                        if (detectedGesture === 'PINCH' && STATE.mode !== 'FOCUS') {
+                            setMode('FOCUS');
+                        } else if (detectedGesture === 'FIST' && STATE.mode !== 'TREE') {
+                            setMode('TREE');
+                        } else if (detectedGesture === 'OPEN' && STATE.mode !== 'SCATTER') {
+                            setMode('SCATTER');
+                        }
+                    }
+                }
+
+                const gestureLabels = {
+                    FIST: '✊ 握拳 · 合拢态',
+                    OPEN: '🖐 五指张开 · 沉浸散开（移动手掌旋转）',
+                    PINCH: '👌 指尖捏合 · 照片正面放大',
+                    NONE: '已识别到手掌 · 请做出握拳 / 张手 / 捏合'
+                };
+                setGestureStatus('active', gestureLabels[STATE.hand.gesture] || '已识别到手掌');
+                const gBadge = document.getElementById('webcam-gesture-name');
+                if (gBadge) gBadge.textContent = `${detectedGesture} · ${extendedCount}F`;
+            } else {
+                STATE.hand.detected = false;
+                STATE.hand.gesture = 'NONE';
+                pendingGesture = null;
+                pendingFrames = 0;
+                if (cameraRunning) {
+                    setGestureStatus('ready', '手势已就绪 · 请将手掌举到镜头前（点击「手势预览」可查看画面）');
+                }
+                const gBadge = document.getElementById('webcam-gesture-name');
+                if (gBadge) gBadge.textContent = 'NO HAND';
+            }
+        }
+
+        function drawWebcamPreview(result) {
+            if (!webcamCtx || !videoEl) return;
+            const w = webcamCanvas.width;
+            const h = webcamCanvas.height;
+            webcamCtx.clearRect(0, 0, w, h);
+            webcamCtx.globalAlpha = 0.72;
+            webcamCtx.drawImage(videoEl, 0, 0, w, h);
+            webcamCtx.globalAlpha = 1.0;
+
+            if (result.landmarks && result.landmarks.length > 0) {
+                const lm = result.landmarks[0];
+                const links = [
+                    [0,1],[1,2],[2,3],[3,4],
+                    [0,5],[5,6],[6,7],[7,8],
+                    [5,9],[9,10],[10,11],[11,12],
+                    [9,13],[13,14],[14,15],[15,16],
+                    [13,17],[17,18],[18,19],[19,20],[0,17]
+                ];
+                webcamCtx.strokeStyle = 'rgba(245, 214, 135, 0.85)';
+                webcamCtx.lineWidth = 1.8;
+                webcamCtx.beginPath();
+                for (const [a, b] of links) {
+                    webcamCtx.moveTo(lm[a].x * w, lm[a].y * h);
+                    webcamCtx.lineTo(lm[b].x * w, lm[b].y * h);
+                }
+                webcamCtx.stroke();
+
+                webcamCtx.fillStyle = '#fff5d4';
+                for (const p of lm) {
+                    webcamCtx.beginPath();
+                    webcamCtx.arc(p.x * w, p.y * h, 2.3, 0, Math.PI * 2);
+                    webcamCtx.fill();
+                }
+            }
+        }
+
+        // =========================================================================
+        // EVENTS & MOUSE / TOUCH / KEYBOARD CONTROLS
+        // =========================================================================
+        function setupEvents() {
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                composer.setSize(window.innerWidth, window.innerHeight);
+                const pr = Math.min(window.devicePixelRatio, 2);
+                if (garlandSystem) garlandSystem.material.uniforms.uPixelRatio.value = pr;
+                if (stardustSystem) stardustSystem.material.uniforms.uPixelRatio.value = pr;
+                if (nebulaMistSystem) nebulaMistSystem.material.uniforms.uPixelRatio.value = pr;
+            });
+
+            // Mode dock buttons
+            document.querySelectorAll('.pill-btn[data-mode]').forEach(btn => {
+                btn.addEventListener('click', () => setMode(btn.dataset.mode));
+            });
+
+            // Upload & Base64 Export
+            document.getElementById('file-input').addEventListener('change', handleImageUpload);
+            document.getElementById('btn-export').addEventListener('click', exportEmbeddedHtml);
+
+            // Webcam preview toggle
+            document.getElementById('btn-cam').addEventListener('click', toggleWebcamPreview);
+
+            // Pointer drag to rotate + click photo to focus
+            const canvasEl = renderer.domElement;
+            canvasEl.addEventListener('pointerdown', (e) => {
+                STATE.pointer.dragging = true;
+                STATE.pointer.lastX = e.clientX;
+                STATE.pointer.lastY = e.clientY;
+                STATE.pointer.downX = e.clientX;
+                STATE.pointer.downY = e.clientY;
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                STATE.pointer.ndcX = (e.clientX / window.innerWidth) * 2 - 1;
+                STATE.pointer.ndcY = (e.clientY / window.innerHeight) * 2 - 1;
+                if (!STATE.pointer.dragging) return;
+                const dx = e.clientX - STATE.pointer.lastX;
+                const dy = e.clientY - STATE.pointer.lastY;
+                STATE.pointer.lastX = e.clientX;
+                STATE.pointer.lastY = e.clientY;
+
+                STATE.rotation.y += dx * 0.0065;
+                STATE.rotation.x = THREE.MathUtils.clamp(STATE.rotation.x + dy * 0.0045, -0.55, 0.55);
+                STATE.pointer.velX = dx * 0.004;
+                STATE.pointer.velY = dy * 0.0025;
+            });
+
+            window.addEventListener('pointerup', (e) => {
+                if (!STATE.pointer.dragging) return;
+                STATE.pointer.dragging = false;
+
+                // Treat short tap/click as photo selection raycast
+                const moved = Math.hypot(e.clientX - STATE.pointer.downX, e.clientY - STATE.pointer.downY);
+                if (moved < 6) {
+                    _pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+                    _pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                    _raycaster.setFromCamera(_pointerNDC, camera);
+                    const hits = _raycaster.intersectObjects(photoGroup.children, true);
+                    if (hits.length > 0) {
+                        let obj = hits[0].object;
+                        while (obj && !obj.userData.photoCard) obj = obj.parent;
+                        if (obj?.userData.photoCard) {
+                            if (STATE.mode === 'FOCUS' && STATE.focusTarget === obj.userData.photoCard) {
+                                setMode('SCATTER');
+                            } else {
+                                setMode('FOCUS', obj.userData.photoCard);
+                            }
+                        }
+                    } else if (STATE.mode === 'FOCUS') {
+                        setMode('SCATTER');
+                    }
+                }
+            });
+
+            // Smooth wheel zoom (relative to active mode's immersive camera depth)
+            canvasEl.addEventListener('wheel', (e) => {
+                STATE.userZoomOffset = THREE.MathUtils.clamp(
+                    STATE.userZoomOffset + e.deltaY * 0.02,
+                    -10,
+                    22
+                );
+            }, { passive: true });
+
+            // Keyboard shortcuts
+            window.addEventListener('keydown', (e) => {
+                const k = e.key.toLowerCase();
+                if (k === 'h') {
+                    const chrome = document.getElementById('controls-chrome');
+                    const camBox = document.getElementById('webcam-wrapper');
+                    const hidden = chrome?.classList.toggle('ui-hidden');
+                    if (camBox) camBox.classList.toggle('ui-hidden', !!hidden);
+                } else if (k === 'v') {
+                    toggleWebcamPreview();
+                } else if (k === '1') {
+                    setMode('TREE');
+                } else if (k === '2') {
+                    setMode('SCATTER');
+                } else if (k === '3' || k === ' ') {
+                    setMode('FOCUS');
+                }
+            });
+        }
+
+        function toggleWebcamPreview() {
+            STATE.showWebcam = !STATE.showWebcam;
+            document.getElementById('webcam-wrapper')?.classList.toggle('visible', STATE.showWebcam);
+            document.getElementById('btn-cam')?.classList.toggle('active', STATE.showWebcam);
+        }
+
+        // =========================================================================
+        // MAIN ANIMATION LOOP
+        // =========================================================================
+        let morphFactor = 0; // 0 = TREE, 1 = SCATTER / FOCUS
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.elapsedTime;
+
+            // 1. Immersive Camera Dolly-In, FOV Widening & 3D Parallax Sway
+            const baseZ = STATE.mode === 'TREE'
+                ? CONFIG.camera.treeZ
+                : (STATE.mode === 'SCATTER' ? CONFIG.camera.scatterZ : CONFIG.camera.focusZ);
+            const targetZ = THREE.MathUtils.clamp(baseZ + STATE.userZoomOffset, CONFIG.camera.minZ, CONFIG.camera.maxZ);
+            STATE.cameraZ = THREE.MathUtils.lerp(STATE.cameraZ, targetZ, Math.min(1, dt * 2.8));
+            camera.position.z = STATE.cameraZ;
+
+            const targetFov = STATE.mode === 'TREE'
+                ? CONFIG.camera.fovTree
+                : (STATE.mode === 'SCATTER' ? CONFIG.camera.fovScatter : CONFIG.camera.fovFocus);
+            if (Math.abs(STATE.currentFov - targetFov) > 0.02) {
+                STATE.currentFov = THREE.MathUtils.lerp(STATE.currentFov, targetFov, Math.min(1, dt * 2.8));
+                camera.fov = STATE.currentFov;
+                camera.updateProjectionMatrix();
+            }
+
+            // Subtle stereoscopic parallax head-tracking feel when immersed inside SCATTER
+            let targetCamX = 0;
+            let targetCamY = 0.8;
+            if (STATE.mode === 'SCATTER') {
+                const px = STATE.hand.detected ? STATE.hand.x : STATE.pointer.ndcX;
+                const py = STATE.hand.detected ? STATE.hand.y : STATE.pointer.ndcY;
+                targetCamX = px * 2.6;
+                targetCamY = 0.8 - py * 1.6;
+            }
+            camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, Math.min(1, dt * 2.5));
+            camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, Math.min(1, dt * 2.5));
+
+            // Keep mainGroup centered in SCATTER/FOCUS, slightly lowered in TREE for golden-ratio framing
+            const targetGroupY = STATE.mode === 'TREE' ? -1.65 : 0.4;
+            mainGroup.position.y = THREE.MathUtils.lerp(mainGroup.position.y, targetGroupY, Math.min(1, dt * 2.5));
+
+            // 2. Scene Rotation Logic:
+            //    Hand directly takes over in Scatter; otherwise gentle slow self-rotation
+            if (Math.abs(STATE.rotation.burstSpinVel) > 0.005) {
+                STATE.rotation.y += STATE.rotation.burstSpinVel * dt;
+                STATE.rotation.burstSpinVel *= Math.exp(-2.35 * dt);
+            }
+            if (STATE.burstFlash > 0.005) {
+                STATE.burstFlash *= Math.exp(-3.2 * dt);
+            }
+
+            if (STATE.mode === 'SCATTER' && STATE.hand.detected) {
+                const targetRotY = STATE.hand.x * Math.PI * 1.15;
+                const targetRotX = STATE.hand.y * Math.PI * 0.28;
+                STATE.rotation.y = THREE.MathUtils.lerp(STATE.rotation.y, targetRotY, Math.min(1, dt * 3.8));
+                STATE.rotation.x = THREE.MathUtils.lerp(STATE.rotation.x, targetRotX, Math.min(1, dt * 3.8));
+            } else if (!STATE.pointer.dragging) {
+                STATE.rotation.y += STATE.pointer.velX;
+                STATE.rotation.x = THREE.MathUtils.clamp(STATE.rotation.x + STATE.pointer.velY, -0.55, 0.55);
+                STATE.pointer.velX *= 0.92;
+                STATE.pointer.velY *= 0.92;
+
+                if (STATE.mode === 'TREE') {
+                    STATE.rotation.y += 0.24 * dt;
+                    STATE.rotation.x = THREE.MathUtils.lerp(STATE.rotation.x, 0.04, Math.min(1, dt * 2.0));
+                } else if (STATE.mode === 'SCATTER') {
+                    // Calm, slow natural self-rotation when hand isn't taking over
+                    STATE.rotation.y += 0.11 * dt;
+                    const idleTilt = Math.sin(elapsed * 0.25) * 0.05;
+                    STATE.rotation.x = THREE.MathUtils.lerp(STATE.rotation.x, idleTilt, Math.min(1, dt * 1.2));
+                } else if (STATE.mode === 'FOCUS') {
+                    STATE.rotation.y += 0.045 * dt;
+                }
+            }
+
+            mainGroup.rotation.y = STATE.rotation.y;
+            mainGroup.rotation.x = STATE.rotation.x;
+            mainGroup.updateMatrixWorld();
+
+            // 3. Morph factor (crisp rotational burst out, smooth vortex gather back)
+            const targetMorph = STATE.mode === 'TREE' ? 0.0 : 1.0;
+            const morphSpeed = STATE.mode === 'TREE' ? 2.1 : 1.9;
+            morphFactor = THREE.MathUtils.lerp(morphFactor, targetMorph, Math.min(1, dt * morphSpeed));
+
+            // 4. Update Instanced Ornament Batches (with synchronized helical burst)
+            for (let i = 0; i < instancedSystems.length; i++) {
+                instancedSystems[i].update(dt, elapsed, STATE.mode, morphFactor);
+            }
+
+            // 5. Update Photo Cards
+            for (let i = 0; i < photoItems.length; i++) {
+                photoItems[i].update(dt, elapsed, STATE.mode, STATE.focusTarget, morphFactor);
+            }
+
+            // 6. Update Haute-Couture Scatter Ambiance (Astrolabe Rings, Couture Stars, Gold Filigree Flakes)
+            if (scatterAmbiance) {
+                scatterAmbiance.update(dt, elapsed, morphFactor, STATE.mode === 'FOCUS');
+            }
+
+            // 7. Update Star Topper, Floor Halo & Burst Radiance Pulse
+            if (starGroup) {
+                starGroup.rotation.y = elapsed * 0.65 + STATE.rotation.burstSpinVel * 0.8;
+                const starScale = THREE.MathUtils.lerp(1.0, 0.001, Math.min(1, morphFactor * 1.4));
+                starGroup.scale.setScalar(starScale * (1.0 + 0.05 * Math.sin(elapsed * 3.2)));
+            }
+            if (floorHalo) {
+                floorHalo.material.opacity = THREE.MathUtils.lerp(0.9, 0.0, Math.min(1, morphFactor * 1.6));
+            }
+            if (innerTreeLight) {
+                innerTreeLight.intensity = THREE.MathUtils.lerp(13, 6, morphFactor)
+                    + Math.sin(elapsed * 2.4) * 1.8
+                    + STATE.burstFlash * 24.0;
+            }
+
+            // 7. Update GPU Bokeh & Volumetric Nebula Shaders
+            const focusDimTarget = STATE.mode === 'FOCUS' ? 0.58 : 1.0;
+            if (garlandSystem) {
+                const u = garlandSystem.material.uniforms;
+                u.uTime.value = elapsed;
+                u.uMorph.value = morphFactor;
+                u.uFocusDim.value = THREE.MathUtils.lerp(u.uFocusDim.value, focusDimTarget, Math.min(1, dt * 4));
+            }
+            if (stardustSystem) {
+                const u = stardustSystem.material.uniforms;
+                u.uTime.value = elapsed;
+                u.uMorph.value = morphFactor;
+                u.uFocusDim.value = THREE.MathUtils.lerp(u.uFocusDim.value, focusDimTarget, Math.min(1, dt * 4));
+            }
+            if (nebulaMistSystem) {
+                const u = nebulaMistSystem.material.uniforms;
+                u.uTime.value = elapsed;
+                u.uMorph.value = morphFactor;
+                u.uFocusDim.value = THREE.MathUtils.lerp(u.uFocusDim.value, focusDimTarget, Math.min(1, dt * 4));
+            }
+
+            // 8. Subtle Bloom attenuation during Focus + brief warm shimmer during burst
+            if (bloomPass) {
+                const targetBloom = (STATE.mode === 'FOCUS' ? 0.24 : 0.38) + STATE.burstFlash * 0.28;
+                bloomPass.strength = THREE.MathUtils.lerp(bloomPass.strength, targetBloom, Math.min(1, dt * 5));
+            }
+
+            composer.render();
+        }
+
+        // Expose debug/test hook gently on window for smooth verification
+        window.__TREE_APP__ = {
+            setMode,
+            getState: () => ({ mode: STATE.mode, photoCount: photoItems.length })
+        };
+
+        init();
+    </script>
+
+
+</body></html>
